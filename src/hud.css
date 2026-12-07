@@ -1,0 +1,470 @@
+/* Compact bottom HUD matched to the supplied VALORANT reference crop. */
+:root {
+  --hud-white: #eaf1f7;
+  --hud-muted: #cbd2d0;
+  --hud-mint: #9af3c9;
+  --hud-shield: #5d8c8b;
+}
+
+.game-bottom {
+  bottom: 52px;
+  left: 50%;
+  display: grid;
+  grid-template-columns: 125px minmax(0, 1fr) 138px;
+  align-items: center;
+  gap: 4px;
+  width: min(700px, calc(100vw - 30px));
+  min-height: 66px;
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  clip-path: none;
+  transform: translateX(-50%) scale(.8);
+  transform-origin: center bottom;
+}
+
+.game-bottom::before {
+  position: absolute;
+  z-index: -1;
+  inset: -7px -12px -10px;
+  background: transparent;
+  content: "";
+}
+
+.game-bottom::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 576 66'%3E%3Cpath d='M111 43l18-23h31M409 20h31l20 23h65' fill='none' stroke='%23e4edeb' stroke-opacity='.55' stroke-width='.8'/%3E%3C/svg%3E");
+  content: "";
+  pointer-events: none;
+}
+
+.vitals-panel {
+  display: grid;
+  grid-template-columns: 29px 86px;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 0 0 22px;
+  transform: translateX(13px);
+}
+
+.vital {
+  display: grid;
+  grid-template-columns: 13px minmax(0, 1fr);
+  align-items: center;
+  gap: 3px;
+  height: 38px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.armor-vital { position: relative; }
+.health-vital { grid-template-columns: minmax(0, 1fr); transform: translateX(4px); }
+.health-vital .vital-icon { display: none; }
+
+.vital-icon {
+  display: grid;
+  width: 13px;
+  height: 16px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--hud-white);
+  font: 700 15px/1 Manrope, sans-serif;
+}
+
+.armor-vital .vital-icon {
+  position: relative;
+  overflow: hidden;
+  width: 25px;
+  height: 24px;
+  background: rgba(93, 140, 139, .55);
+  color: transparent;
+  font-size: 0;
+  clip-path: polygon(50% 0, 92% 18%, 86% 62%, 70% 82%, 50% 100%, 30% 82%, 14% 62%, 8% 18%);
+  transform: translate(12px, 2px);
+}
+
+.armor-vital .vital-icon::after {
+  position: absolute;
+  inset: 0;
+  background: var(--hud-mint);
+  content: "";
+  mask: url("/assets/ui/valorant/armor-outline.png") center / 100% 100% no-repeat;
+  -webkit-mask: url("/assets/ui/valorant/armor-outline.png") center / 100% 100% no-repeat;
+}
+
+.vital > div {
+  width: 100%;
+  min-width: 0;
+}
+
+.vital small,
+.vital .health-row span {
+  display: none;
+}
+
+.vital .health-row {
+  margin: 0;
+  color: var(--hud-white);
+  font: 800 30px/.86 "DIN Next LT Pro", "DIN Alternate", "Barlow Condensed", Manrope, sans-serif;
+  letter-spacing: .01em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+}
+
+.armor-vital .health-row {
+  position: absolute;
+  z-index: 1;
+  top: 13px;
+  left: 0;
+  width: 25px;
+  color: #f5ffff;
+  font: 800 12px/1 Manrope, sans-serif;
+  text-align: center;
+  text-shadow: 0 1px 1px rgba(0,0,0,.5);
+  transform: translate(12px, -1px);
+}
+
+.health-track {
+  height: 3px;
+  margin-top: 4px;
+  background: rgba(255, 255, 255, .32);
+}
+
+.health-track i {
+  background: #94e9bd;
+  box-shadow: none;
+}
+
+.armor-track i {
+  background: var(--hud-shield);
+}
+
+.armor-track {
+  display: none;
+}
+
+.health-vital .health-track {
+  width: 50px;
+  visibility: hidden;
+}
+
+.health-vital .health-row { transform: translateY(11px); }
+.health-vital { transform: translateX(10px); }
+
+.weapon-center {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.weapon-slots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 41px;
+  transform: translateX(-9px);
+}
+
+.weapon-slot,
+.action-slot {
+  position: relative;
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  min-width: 34px;
+  height: 35px;
+  grid-template-rows: 1fr;
+  align-items: center;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hud-white);
+}
+
+.weapon-slot::before,
+.action-slot::before {
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  width: 27px;
+  height: 9px;
+  background: var(--hud-mint);
+  border-radius: 2px;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.weapon-slot.active {
+  background: transparent;
+}
+
+.weapon-slot span,
+.weapon-slot b,
+.weapon-slot kbd,
+.action-slot small,
+.action-slot kbd,
+.action-slot b,
+.weapon-center .control-hint {
+  display: none;
+}
+
+.weapon-slot .hud-charges,
+.action-slot .hud-charges {
+  position: absolute;
+  z-index: 1;
+  bottom: 6px;
+  left: 50%;
+  display: flex;
+  height: 2px;
+  align-items: center;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+
+.action-slot:nth-child(4) .hud-charges { bottom: 9px; }
+
+.weapon-slot kbd,
+.action-slot kbd {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  display: block;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(231, 239, 236, .7);
+  font: 600 6px/1 Manrope, sans-serif;
+  transform: translateX(-50%);
+}
+
+.hud-charges i {
+  display: block;
+  width: 2px;
+  height: 2px;
+  background: rgba(226, 238, 235, .42);
+}
+
+.hud-charges i.on { background: #8ce5cb; }
+.hud-charge-meter { gap: 3px; }
+.hud-charge-meter i { width: 4px; height: 5px; background: rgba(226, 238, 235, .42); }
+.hud-charge-meter i.on { background: var(--hud-shield); }
+
+.weapon-slot::after,
+.action-slot::after {
+  display: block;
+  width: 27px;
+  height: 27px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  content: "";
+  transform: translateY(-14px);
+}
+
+#hud-primary-slot::after {
+  background-image: url("/assets/ui/valorant-jett/cloudburst.png");
+}
+
+#hud-secondary-slot::after {
+  background-image: url("/assets/ui/valorant-jett/updraft.png");
+}
+
+.weapon-slots .action-slot:nth-child(3)::after {
+  background-image: url("/assets/ui/valorant-jett/tailwind.png");
+}
+
+.weapon-slots .action-slot:nth-child(4)::after {
+  background-image: url("/assets/ui/valorant-jett/blade-storm.png");
+}
+
+.weapon-slots .action-slot:nth-child(4)::before {
+  height: 3px;
+  background: rgba(226, 238, 235, .66);
+}
+
+.weapon-slot::before { width: 52px; }
+#hud-primary-slot::before {
+  width: 52px;
+  left: calc(50% - 4px);
+  background: linear-gradient(90deg, var(--hud-mint) 0 45%, transparent 45% 55%, var(--hud-mint) 55% 100%);
+}
+.weapon-slot#hud-secondary-slot::before,
+.action-slot:nth-child(3)::before { width: 52px; }
+.action-slot:nth-child(4)::before { width: 50px; height: 7px; }
+
+.ammo-panel {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0;
+  transform: translateX(-9px);
+}
+
+.ammo-weapon {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+#weapon-hud-name,
+.ammo-footnote {
+  display: none;
+}
+
+.ammo-weapon > div {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  transform: translateY(10px);
+}
+
+.ammo-weapon > div b {
+  color: var(--hud-white);
+  font: 800 34px/.82 "DIN Next LT Pro", "DIN Alternate", "Barlow Condensed", Manrope, sans-serif;
+  letter-spacing: .01em;
+}
+
+.ammo-separator {
+  position: relative;
+  display: inline-block;
+  width: 15px;
+  height: 14px;
+  align-self: auto;
+  overflow: hidden;
+  color: transparent;
+  font-size: 0;
+  transform: translateY(-25.5px);
+}
+
+.ammo-separator::before {
+  position: absolute;
+  top: 4px;
+  left: 1px;
+  width: 2px;
+  height: 6px;
+  background: var(--hud-muted);
+  box-shadow: 4px 0 var(--hud-muted), 8px 0 var(--hud-muted);
+  content: "";
+}
+
+.ammo-weapon > div > #reserve-value {
+  color: #d5d8d9;
+  font: 700 20px/1 Arial, sans-serif;
+  transform: translateY(-6px);
+  margin-left: 10px;
+}
+
+@media (max-width: 700px) {
+  .game-bottom {
+    bottom: 52px;
+    width: min(576px, calc(100vw - 16px));
+    min-height: 52px;
+    grid-template-columns: 1.15fr 1.55fr .8fr;
+    gap: 2px;
+    padding: 0 4px;
+    transform: translateX(-50%);
+  }
+
+  .vitals-panel {
+    grid-template-columns: 25px 52px;
+    gap: 2px;
+    padding-left: 4px;
+    transform: translateX(4px);
+  }
+
+  .vital {
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: 2px;
+    height: 34px;
+  }
+
+  .vital-icon {
+    width: 12px;
+    height: 14px;
+  }
+
+  .armor-vital .vital-icon { width: 18px; height: 22px; transform: translate(3px, 4px); }
+  .armor-vital .health-row { top: 14px; width: 18px; font-size: 6px; transform: translate(3px, 4px); }
+  .health-vital { grid-template-columns: minmax(0, 1fr); transform: none; }
+  .health-vital { transform: none; }
+  .health-vital .health-row { transform: translateY(5px); }
+  .ammo-weapon > div { transform: translateY(4px); }
+
+  .vital .health-row {
+    font-size: 18px;
+  }
+
+  .weapon-slots {
+    gap: 3px;
+    transform: none;
+  }
+
+  .game-bottom::after { opacity: .6; }
+  .weapon-slot kbd,
+  .action-slot kbd { display: none; }
+
+  .weapon-slot,
+  .action-slot {
+    flex-basis: 25px;
+    width: 25px;
+    min-width: 25px;
+    height: 28px;
+  }
+
+  .weapon-slot::after,
+  .action-slot::after {
+    width: 15px;
+    height: 15px;
+    transform: translateY(-7px);
+  }
+
+  .weapon-slot::before,
+  .action-slot::before {
+    width: 20px;
+    height: 3px;
+  }
+
+  .weapon-slot .hud-charges,
+  .action-slot .hud-charges { bottom: 5px; gap: 1px; }
+  .action-slot:nth-child(4) .hud-charges { bottom: 5px; }
+
+  .ammo-panel {
+    transform: translateX(-2px);
+  }
+
+  .ammo-weapon > div b {
+    font-size: 20px;
+  }
+
+  .ammo-weapon > div > #reserve-value {
+    font-size: 11px;
+    transform: translateY(-3px);
+    margin-left: 2px;
+  }
+
+  .ammo-separator { width: 9px; transform: translateY(-7px); }
+  .ammo-separator::before { width: 1.5px; box-shadow: 3px 0 var(--hud-muted), 6px 0 var(--hud-muted); }
+}
+
+.room-help { max-width: 430px; margin: 14px 0 8px; color: #c5d3d4; font: 12px/1.5 Manrope, sans-serif; }
+.room-generate { padding: 8px 12px; border: 1px solid #91ada9; background: #102328; color: #eaf1f7; cursor: pointer; font: 700 10px Manrope, sans-serif; }
+.room-status { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 9px 14px; border: 1px solid #91ada966; background: #102328ed; color: #eaf1f7; text-align: center; font: 700 11px/1.5 Manrope, sans-serif; letter-spacing: .04em; }
+.room-status.hidden { display: none; }

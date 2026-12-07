@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.netlify/
+*.log
+
+.playwright-cli/
+output/
+*.tsbuildinfo
+
+source-assets/
+tmp/
+.DS_Store
+.env
+.env.*
+!.env.example

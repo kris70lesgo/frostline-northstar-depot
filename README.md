@@ -1,0 +1,60 @@
+# FROSTLINE: AFTERGLOW
+
+Browser FPS built with TypeScript, Three.js, Vite, and a Node WebSocket match server.
+
+## Play locally
+
+Use Node 24, then:
+
+```sh
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Netlify Dev runs the Vite frontend and the same Netlify Server WebSocket backend used in production. Use `npm run dev:standalone` only when you need the standalone local relay.
+
+- **Instant Play:** six local bots, shooting, cover, headshots, regeneration, respawn, and an eight-minute / twenty-elimination match.
+- **Multiplayer:** up to eight human players per room. Enter the same room code on each client. The server owns health, ammo, shot cadence, hit resolution, scores, spawn points, and the match clock. There are no local bots in this mode.
+
+For another device on the same Wi-Fi, use the host computer's LAN IP with port 5173. Remote friends use the deployed Netlify URL and enter the same room code.
+
+## Controls
+
+WASD move; mouse aim; left mouse fire; hold right mouse to aim down sights; 1 / 2 swap primary and sidearm; Shift sprint; Space jump; R reload; Tab scoreboard; Escape menu. Automatic weapons fire while held; semi-automatic weapons fire once per click. Desktop keyboard and mouse are required. Multiplayer continues while the menu is open.
+
+## Weapons
+
+The loadout contains the M8 rifle and M8 pistol. Each has its own fire rate, spread, recoil, magazine, and reload duration. Select them during a match with **1** and **2**.
+
+## Assets and rendering
+
+[M8’s Stylized Shooter Kit](https://m8-workshop.itch.io/m8s-stylized-shooter-kit) by M8 WORKSHOP supplies the weapons, hands, soldiers, animation clips, magazines, sounds, muzzle flash, arena cover, lamps, and surface textures. Frostline arranges those assets in the Northstar Depot arena. Converted web files live in `public/assets/m8/`.
+
+The renderer instances the cover geometry, caches static shadows, and offers Auto / High / Low graphics settings.
+
+## Build and checks
+
+```sh
+npm run build
+npx tsx scripts/check-relay.ts
+```
+
+The relay integration check starts an isolated HTTP server and real WebSocket clients. It covers room membership and isolation, blocked shots, damage, eliminations, respawns, and malformed messages.
+
+## Netlify Unwrapped
+
+Frostline is a browser game for the **Track 1: holiday games** theme. Multiplayer is powered by **Netlify Server**: its long-lived Node server accepts `/api/arena` WebSocket connections, validates player movement and fire, resolves hits, and broadcasts each match in real time. Instant Play remains available as a local bot match. Both modes are free to play without accounts or API keys.
+
+The Netlify Server entry is `netlify/server/index.ts`. `netlify.toml` builds the static Vite client, routes `/api/*` to the server, targets Node 24, and sets the server to one instance so in-memory rooms are shared. This is suitable for the hackathon playtest scale; matches end if that instance restarts, and one instance limits total concurrent connections. The server is configured for Frankfurt (`fra`) to reduce round-trip time for players in India and Europe. Netlify Server is in Early Access and requires a credit-based Netlify team.
+
+Run `npm run dev` to use Netlify Dev locally. Run `npm run build` and `npx tsx scripts/check-relay.ts` before submitting. Deploy the repository to Netlify with the project root as its base directory; the app and WebSocket backend deploy together. Once deployed, share the Netlify site URL and have players enter the same room code. The `/api/health` endpoint reports whether the real-time backend is up.
+
+Netlify Unwrapped requires a new app created on or after December 1, a live free-to-use Netlify deployment, and meaningful use of the track's featured primitive. Submissions close December 7, 2026 at 11:59pm Pacific Time. Check the [official rules](https://www.netlify.com/unwrapped/rules/) and [submission page](https://www.netlify.com/unwrapped/submit/) before entering.
+
+`npm run preview` serves static assets only. Use Netlify Dev or the deployed site to exercise multiplayer.
+
+The Unreal source and intermediate UE Viewer exports are stored locally under `source-assets/`. To rebuild the game-ready GLBs from the exported models and clips:
+
+```sh
+python3 scripts/pack-m8-assets.py "source-assets/M8 web export" "source-assets/M8s Stylized Shooter Kit (Full)/Content" public/assets/m8
+```
