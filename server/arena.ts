@@ -7,7 +7,7 @@ type Room={players:Map<string,Player>;ends:number;finished:boolean};
 export function attachArena(server:Server){
  const wss=new WebSocketServer({server,path:'/api/arena',maxPayload:2048});const rooms=new Map<string,Room>();
  const send=(p:Player|WebSocket,data:unknown)=>{const ws=p instanceof WebSocket?p:p.socket;if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data));};
- const snapshot=(room:Room)=>Array.from(room.players.values(),p=>({id:p.id,name:p.name,position:p.position,yaw:p.yaw,hp:p.hp,armor:p.armor,kills:p.kills,deaths:p.deaths}));
+ const snapshot=(room:Room)=>Array.from(room.players.values(),p=>({id:p.id,name:p.name,position:p.position,yaw:p.yaw,hp:p.hp,armor:p.armor,kills:p.kills,deaths:p.deaths,weapon:p.weapon}));
  const broadcast=(room:Room,data:unknown)=>room.players.forEach(p=>send(p,data));
  wss.on('connection',(socket,request)=>{
   const requestOrigin=request.headers.origin;
@@ -57,7 +57,7 @@ export function attachArena(server:Server){
      distances.push(distance);
      if(target){const previous=damageByTarget.get(target)||{damage:0,headshot:false};previous.damage+=spec.damage*(headshot?spec.headMultiplier:1);previous.headshot||=headshot;damageByTarget.set(target,previous);}
     }
-    broadcast(room,{type:'shot',id:p.id,origin,directions:rays,distances});
+    broadcast(room,{type:'shot',id:p.id,weapon:p.weapon,origin,directions:rays,distances});
     if(damageByTarget.size)send(p,{type:'hit'});
     for(const [target,hit] of damageByTarget){
       const totalDamage=Math.min(100,hit.damage),absorbed=Math.min(target.armor,totalDamage);

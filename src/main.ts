@@ -6,7 +6,7 @@ import { loadArena } from "./assets";
 import { M8ViewModel } from "./m8";
 import { SoldierLibrary } from "./soldier";
 import { COVER, blocked, SPAWNS } from "./map";
-import { WEAPONS, WEAPON_LIST, type WeaponId, type WeaponSpec } from "./weapons";
+import { WEAPONS, WEAPON_LIST, isWeaponId, type WeaponId, type WeaponSpec } from "./weapons";
 
 type Bot = {
   group: THREE.Group;
@@ -204,10 +204,10 @@ class FrostlineGame {
     void Promise.all([loadArena(this.scene), M8ViewModel.load(), this.soldierLibrary.load()]).then(([,kit]) => {
       this.kit = kit;
       this.gun.add(kit.group);
-      this.soldierLibrary.setRifleFactory(() => kit.makeWorldRifle());
+      this.soldierLibrary.setWeaponFactory(id => kit.makeWorldWeapon(id));
       this.bots.forEach(bot => this.soldierLibrary.attach(bot.group));
       this.assetsReady = true;
-      $("#asset-progress").textContent = "ASSETS READY / M8 SHOOTER KIT";
+      $("#asset-progress").textContent = "ASSETS READY / M8 + PSX ARSENAL";
       this.renderWeaponOptions();this.equipWeapon();
       this.renderer.shadowMap.needsUpdate = true;
     }).catch(error => {
@@ -318,7 +318,7 @@ class FrostlineGame {
     const selected=slot==="primary"?this.selectedPrimary:this.selectedSecondary;
     $("#weapon-options").innerHTML=specs.map((item,index)=>`<button class="weapon-option${item.id===selected?" selected":""}" data-weapon="${item.id}" aria-pressed="${item.id===selected}"><span class="weapon-option-index">${String(index+1).padStart(2,"0")}</span><b>${item.name}</b><small>${item.family}</small><i>${item.magazine} / ${item.automatic?"AUTO":"SEMI"}</i></button>`).join("");
     const active=this.currentWeapon();
-    $("#weapon-detail").innerHTML=`<small>${slot==="primary"?"PRIMARY SLOT":"SIDEARM SLOT"}</small><b>${active.name}</b><span>${active.damage} BODY DMG · ${Math.round(active.rpm)} RPM · ${active.magazine} MAG</span>`;
+    $("#weapon-detail").innerHTML=`<small>${slot==="primary"?"PRIMARY SLOT":"SIDEARM SLOT"}</small><b>${active.name}</b><span>${active.damage}${active.pellets > 1 ? " × " + active.pellets : ""} BODY DMG · ${Math.round(active.rpm)} RPM · ${active.magazine} MAG</span>`;
     document.querySelectorAll<HTMLButtonElement>(".arsenal-tab").forEach(button=>button.classList.toggle("active",button.dataset.slot===slot));
   }
 
@@ -414,7 +414,7 @@ class FrostlineGame {
     $("#again-button").addEventListener("click", () => this.returnToLobby());
     $("#quality").addEventListener("change", () => this.applyQuality());
     $("#weapon-options").addEventListener("click", event=>{const button=(event.target as HTMLElement).closest<HTMLButtonElement>("[data-weapon]");if(button)this.selectWeapon(button.dataset.weapon as WeaponId);});
-    document.querySelectorAll<HTMLButtonElement>(".arsenal-tab").forEach(button=>button.addEventListener("click",()=>{this.activeSlot=button.dataset.slot as "primary"|"secondary";this.renderWeaponOptions();}));
+    document.querySelectorAll<HTMLButtonElement>(".arsenal-tab").forEach(button=>button.addEventListener("click",()=>{this.activeSlot=button.dataset.slot as "primary"|"secondary";this.equipWeapon();this.renderWeaponOptions();}));
     window.addEventListener("blur", () => {this.keys.clear(); this.fireHeld=false;});
     window.addEventListener("resize", () => this.resize());
     window.addEventListener("keydown", (event) => this.onKeyDown(event));
@@ -664,6 +664,7 @@ class FrostlineGame {
     }
     if (this.muzzle) {
       this.muzzle.material.rotation = Math.random() * Math.PI * 2;
+      this.muzzle.scale.setScalar(spec.pellets > 1 ? .24 : spec.slot === "secondary" ? .12 : .17);
       this.muzzle.visible = true;
     }
     if (this.muzzleLight) this.muzzleLight.intensity = 8;
@@ -687,7 +688,7 @@ class FrostlineGame {
     this.bots.forEach((bot) => { if (bot.alive) targets.push(...bot.parts); });
     const distances:number[]=[];
     directions.forEach((ray,index)=>{
-      this.tempRay.set(origin,ray);const hits=this.tempRay.intersectObjects(targets,false);let distance=spec.range;
+      this.tempRay.set(origin,ray);this.tempRay.far=spec.range;const hits=this.tempRay.intersectObjects(targets,false);let distance=spec.range;
       if(hits.length){distance=Math.min(spec.range,hits[0].distance);const target=this.hitObjects.get(hits[0].object);
         if(target?.alive){const headshot=hits[0].point.y>target.position.y+1.65;const previous=damageByBot.get(target)||{damage:0,headshot:false};previous.damage+=spec.damage*(headshot?spec.headMultiplier:1);previous.headshot ||= headshot;damageByBot.set(target,previous);}}
       distances.push(distance);
@@ -849,6 +850,10 @@ class FrostlineGame {
     this.weaponKick *= Math.exp(-delta * 20);
     this.lookSway.multiplyScalar(Math.exp(-delta * (aiming ? 16 : 9)));
     this.kit?.update(delta);
+    if (this.kit && this.muzzle?.visible) {
+      this.kit.muzzlePoint(this.muzzle.position);
+      this.muzzleLight?.position.copy(this.muzzle.position);
+    }
   }
 
   private isWalkable(x: number, z: number, radius: number) { return !blocked(x,z,radius); }
@@ -883,6 +888,11 @@ class FrostlineGame {
       if(packet.ends)this.clockLeft=Math.max(0,(Number(packet.ends)-Date.now())/1000);
     }
     if(packet.type === "shot" && packet.id !== this.network.id){
+      const remote = this.remotes.get(String(packet.id));
+      if (remote) {
+        if (isWeaponId(packet.weapon)) this.soldierLibrary.equip(remote.group,packet.weapon);
+        this.soldierLibrary.fire(remote.group);
+      }
       const p=packet.origin as number[];
       const directions=Array.isArray(packet.directions)?packet.directions as number[][]:[packet.direction as number[]];
       const distances=Array.isArray(packet.distances)?packet.distances as number[]:[Number(packet.distance)];
@@ -927,6 +937,7 @@ class FrostlineGame {
         remote = { group: model.group, target: new THREE.Vector3(), yaw: 0, name: String(packet.name || "PILOT"), kills: 0, hp: 100 };
         this.remotes.set(id, remote);
       }
+      this.soldierLibrary.equip(remote.group, isWeaponId(packet.weapon) ? packet.weapon : "rifle");
       remote.target.set(Number(pos[0]) || 0, Number(pos[1]) || 0, Number(pos[2]) || 0);
       remote.yaw = Number(packet.yaw) || 0;
       remote.name = String(packet.name || remote.name);

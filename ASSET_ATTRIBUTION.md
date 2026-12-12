@@ -11,3 +11,17 @@ VALORANT and its associated characters and marks belong to Riot Games. Frostline
 ## VALORANT armor outline
 
 `public/assets/ui/valorant/armor-outline.png` is `tx_armor_icons_outline.png` from the [CommunityDragon VALORANT armor icon directory](https://explore.communitydragon.org/val/latest/shootergame/content/ui/screens/shared/icons/armor/). CommunityDragon describes itself as a volunteer archive of Riot game files and states that Riot does not endorse it. Riot Games owns the source game asset.
+
+## PSX firearms basic kit
+
+The user supplied the six FBX gun models and their corresponding PNG textures in
+`PSX firearms basic kit`. The originals are retained locally under the ignored
+`source-assets/psx-firearms/` directory. `scripts/pack-psx-assets.ts` converts them
+into six self-contained GLBs under `public/assets/psx/`, preserving their textures
+and UVs. No author or license file was included in the supplied directory.
+
+The M8 rifle, pistol, animated hands, characters, sounds and muzzle flash remain
+in use. The PSX guns use those hands with adapted grip poses, shared firing
+feedback, and a procedural lowered reload gesture; the supplied FBXs do not
+contain reload or weapon-part animations. The smoke grenade is not equipped:
+this update adds firearms, and no smoke gameplay was implemented.
