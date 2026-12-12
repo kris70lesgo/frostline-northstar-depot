@@ -29,3 +29,14 @@ demo artwork. `menu-art.webp` is an optimized copy of that background used only
 behind the menus. It does not depict the playable Northstar Depot map. The Lite
 kit does not include the full version's ready-made home or inventory screens;
 Frostline's menu layout and browser interactions are implemented in TypeScript.
+
+## LiminalProps TT-33
+
+Copyright © 2026 LiminalProps. The user supplied `LiminalProps_TT33_Free_v1`.
+Its license allows use/modification in commercial and non-commercial games and
+shipping inside a finished project, while prohibiting standalone raw asset
+redistribution. The full source remains in ignored `source-assets/tt33/`.
+The game includes an optimized GLB with all eight animation clips, the authored
+hands/camera, and PBR textures, plus the five supplied Foley sounds. Reload events
+follow `timings.csv` at 0.90, 2.15, 2.96 and 3.25 seconds. The source license is
+preserved at `public/assets/tt33/LICENSE.txt`.

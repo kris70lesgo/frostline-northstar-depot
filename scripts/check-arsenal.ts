@@ -25,7 +25,7 @@ async function connect(room:string,primary:string,secondary:string) {
 try {
   assert.equal(isWeaponId('__proto__'),false);assert.equal(isWeaponId('missing'),false);
   for (const id of ['ak','assault','smg','shotgun','psxPistol','revolver']) assert.equal(isWeaponId(id),false,`${id} removed`);
-  assert.deepEqual(WEAPON_LIST.map(w=>w.id),['rifle','pistol']);
+  assert.deepEqual(WEAPON_LIST.map(w=>w.id),['rifle','pistol','tt33']);
   for(const spec of WEAPON_LIST) {
     const room = `G${Date.now().toString(36)}`;
     const primary = spec.slot==='primary'?spec.id:'rifle';

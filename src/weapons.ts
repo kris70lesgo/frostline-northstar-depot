@@ -1,4 +1,4 @@
-export type WeaponId = "rifle" | "pistol";
+export type WeaponId = "rifle" | "pistol" | "tt33";
 
 export type WeaponSpec = {
   id: WeaponId;
@@ -29,7 +29,11 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     damage: 31, headMultiplier: 1.9, magazine: 12, reserve: 60, rpm: 360, reload: 1.15,
     automatic: false, spread: .009, pellets: 1, range: 55, recoil: .03,
   },
-
+  tt33: {
+    id: "tt33", name: "TT-33", family: "7.62 MM SIDEARM", slot: "secondary",
+    damage: 38, headMultiplier: 2, magazine: 8, reserve: 64, rpm: 330, reload: 4.666667,
+    automatic: false, spread: .007, pellets: 1, range: 65, recoil: .028,
+  },
 };
 
 export const WEAPON_LIST = Object.values(WEAPONS);

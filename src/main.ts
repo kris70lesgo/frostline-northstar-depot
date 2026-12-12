@@ -302,7 +302,15 @@ class FrostlineGame {
   }
 
   private equipWeapon() {
+    const id=this.currentWeaponId();
+    if(this.kit&&!this.kit.ready(id)) {
+      this.toast('LOADING TT-33…');
+      void this.kit.prepare(id).then(()=>{if(this.currentWeaponId()===id){this.equipWeapon();this.toast('TT-33 READY');}}).catch(error=>{console.error(error);this.toast('TT-33 LOAD FAILED · SELECT AGAIN TO RETRY');});
+      return;
+    }
     this.kit?.equip(this.currentWeaponId());
+    this.viewCamera.fov = this.kit?.viewFov() ?? 65;
+    this.viewCamera.updateProjectionMatrix();
     this.weaponKick = 0;
     this.lookSway.set(0, 0);
     if (this.muzzle) this.muzzle.visible = false;
@@ -502,6 +510,7 @@ class FrostlineGame {
 
   private startMatch(training: boolean) {
     if (!this.assetsReady) { this.toast("WAIT FOR ASSET LOADING"); return; }
+    if(this.kit&&!this.kit.ready(this.selectedSecondary)){this.toast('WAIT FOR TT-33 LOADING');return;}
     this.matchEpoch++;
     this.reloadTimer=0;this.fireTimer=0;this.cameraBaseY=1.64;this.verticalVelocity=0;this.grounded=true;
     this.keys.clear();this.fireHeld=false;this.ads=false;
@@ -617,6 +626,7 @@ class FrostlineGame {
     if(!this.training)this.network.send({type:"reload",weapon:spec.id});
     this.kit?.reload(spec.reload, ammo.clip === 0);
     this.toast("RELOADING");
+    if (spec.id === 'tt33') return;
     if (!this.playKitSound("Reload", .35)) this.playTone(240, 0.08, "triangle", 0.04);
   }
 
@@ -657,7 +667,7 @@ class FrostlineGame {
       if (this.muzzle) this.muzzle.visible = false;
       if (this.muzzleLight) this.muzzleLight.intensity = 0;
     }, 42);
-    if (!this.playKitSound("Fire_Base", .22, spec.slot === "secondary" ? 1.2 : 1)) this.playTone(randomBetween(80, 105), .075, "sawtooth", .04);
+    if (!this.playKitSound(spec.id === "tt33" ? "TT33_Fire" : "Fire_Base", .22, spec.id === "tt33" ? 1 : spec.slot === "secondary" ? 1.2 : 1)) this.playTone(randomBetween(80, 105), .075, "sawtooth", .04);
 
     const origin = this.camera.getWorldPosition(new THREE.Vector3());
     const direction = this.camera.getWorldDirection(new THREE.Vector3()).normalize();
@@ -821,20 +831,23 @@ class FrostlineGame {
     const targetFov = aiming ? 61 : 76;
     this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, delta * 9);
     this.camera.updateProjectionMatrix();
+    this.kit?.setAim(aiming);
+    const isTT33 = this.currentWeaponId() === "tt33";
     const sight = this.kit?.aimPoint();
     const walking = wish.lengthSq() > 0;
     const sway = walking ? Math.sin(this.bobPhase) * .018 : 0;
-    const targetX = aiming ? -(sight?.x ?? 0) : .065 + sway;
-    const targetY = aiming ? -(sight?.y ?? .055) : -.09;
+    const targetX = isTT33 ? 0 : aiming ? -(sight?.x ?? 0) : .065 + sway;
+    const targetY = isTT33 ? 0 : aiming ? -(sight?.y ?? .055) : -.09;
     const bobAmount = aiming ? 0 : Math.abs(Math.cos(this.bobPhase)) * (walking ? .014 : .003);
     const smoothing = 1 - Math.exp(-delta * 16);
     this.gun.position.x = THREE.MathUtils.lerp(this.gun.position.x, targetX, smoothing);
     this.gun.position.y = THREE.MathUtils.lerp(this.gun.position.y, targetY + bobAmount, smoothing);
-    this.gun.position.z = -.24 + this.weaponKick * .38;
-    this.gun.rotation.set(this.lookSway.x + this.weaponKick, this.lookSway.y, this.lookSway.y * .45);
+    this.gun.position.z = isTT33 ? 0 : -.24 + this.weaponKick * .38;
+    this.gun.rotation.set(this.lookSway.x + (isTT33 ? 0 : this.weaponKick), this.lookSway.y, this.lookSway.y * .45);
     this.weaponKick *= Math.exp(-delta * 20);
     this.lookSway.multiplyScalar(Math.exp(-delta * (aiming ? 16 : 9)));
     this.kit?.update(delta);
+    for(const sound of this.kit?.takeSounds() ?? [])this.playKitSound(sound,.4);
     if (this.kit && this.muzzle?.visible) {
       this.kit.muzzlePoint(this.muzzle.position);
       this.muzzleLight?.position.copy(this.muzzle.position);
@@ -875,7 +888,7 @@ class FrostlineGame {
     if(packet.type === "shot" && packet.id !== this.network.id){
       const remote = this.remotes.get(String(packet.id));
       if (remote) {
-        if (isWeaponId(packet.weapon)) this.soldierLibrary.equip(remote.group,packet.weapon);
+        if (isWeaponId(packet.weapon)&&this.kit?.ready(packet.weapon)) this.soldierLibrary.equip(remote.group,packet.weapon);
         this.soldierLibrary.fire(remote.group);
       }
       const p=packet.origin as number[];
@@ -922,7 +935,9 @@ class FrostlineGame {
         remote = { group: model.group, target: new THREE.Vector3(), yaw: 0, name: String(packet.name || "PILOT"), kills: 0, hp: 100 };
         this.remotes.set(id, remote);
       }
-      this.soldierLibrary.equip(remote.group, isWeaponId(packet.weapon) ? packet.weapon : "rifle");
+      const remoteWeapon=isWeaponId(packet.weapon)?packet.weapon:'rifle';
+      if(this.kit?.ready(remoteWeapon))this.soldierLibrary.equip(remote.group,remoteWeapon);
+      else void this.kit?.prepare(remoteWeapon).catch(error=>console.error(error));
       remote.target.set(Number(pos[0]) || 0, Number(pos[1]) || 0, Number(pos[2]) || 0);
       remote.yaw = Number(packet.yaw) || 0;
       remote.name = String(packet.name || remote.name);
@@ -1040,10 +1055,10 @@ class FrostlineGame {
   }
 
   private async loadKitAudio(context: AudioContext) {
-    if (this.kitAudio.size === 3) return;
-    await Promise.allSettled(["Fire_Base", "Reload", "Hit"].map(async name => {
+    if (this.kitAudio.size === 8) return;
+    await Promise.allSettled(["Fire_Base", "Reload", "Hit", "TT33_Fire", "TT33_Mag_Out", "TT33_Mag_In", "TT33_Slide_Back", "TT33_Slide_Forward"].map(async name => {
       if (this.kitAudio.has(name)) return;
-      const response = await fetch(`/assets/m8/${name}.mp3`);
+      const response = await fetch(name.startsWith("TT33_") ? `/assets/tt33/${name}.wav` : `/assets/m8/${name}.mp3`);
       if (response.ok) this.kitAudio.set(name, await context.decodeAudioData(await response.arrayBuffer()));
     }));
   }

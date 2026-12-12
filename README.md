@@ -59,9 +59,9 @@ The Unreal source and intermediate UE Viewer exports are stored locally under `s
 python3 scripts/pack-m8-assets.py "source-assets/M8 web export" "source-assets/M8s Stylized Shooter Kit (Full)/Content" public/assets/m8
 ```
 
-### Original M8 arsenal
+### M8 arsenal
 
-The loadout uses the original M8 rifle and M8 pistol. Use **1 / 2** to switch
+The default loadout uses the original M8 rifle and M8 pistol, with the TT-33 available as an optional sidearm. Use **1 / 2** to switch
 between them in a match. Both keep their original hand and weapon animations,
 recoil, muzzle flashes, sounds and reloads. Reserve ammo is unlimited, with
 finite magazines. The six added PSX firearms and their runtime assets have been
@@ -84,3 +84,25 @@ The Unreal project and complete PNG resource pack are retained locally at
 `source-assets/ui/`. Only the runtime menu assets are shipped under
 `public/assets/ui/stylized/`. The city background is the kit's sample menu artwork;
 the tactical overview shows the actual playable Northstar Depot layout.
+
+### TT-33 sidearm
+
+Choose **Loadout → Sidearm → TT-33**, wait for the loading message to complete,
+then enter a match and press **2**. The original M8 weapons remain available.
+The TT-33 uses its own gloved arm rig, authored camera and all eight supplied
+clips (equip, idle, fire, aim transitions/idle/fire, and full reload), rather than
+attaching its model to the M8 hands. It has an eight-round magazine and unlimited
+reserve ammo. Its full reload takes 4.667 seconds, with four Foley cues driven
+by animation time, so pausing also pauses the cue timeline. The fifth sound is
+used for firing. The TT-33 model loads on demand when selected or encountered
+in multiplayer; playing with the original weapons alone does not download it.
+
+The source GLB's color textures are resized to at most 1024 pixels, with normal
+and material maps at 512 pixels. Rigs, geometry and clips are retained. Repack
+with the bundled Python environment (requires Pillow):
+
+```sh
+python scripts/pack-tt33.py 'source-assets/tt33/1_Models/GLB/TT33.glb'
+npx tsx scripts/check-tt33.ts
+npx tsx scripts/check-arsenal.ts
+```

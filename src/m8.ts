@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+import { TT33View } from './tt33';
 import type { WeaponId } from './weapons';
 
 function actions(mixer: THREE.AnimationMixer, clips: THREE.AnimationClip[]) {
@@ -12,11 +13,14 @@ export class M8ViewModel {
   readonly group = new THREE.Group();
   private readonly handsMixer: THREE.AnimationMixer;
   private readonly handsActions: Map<string, THREE.AnimationAction>;
-  private readonly weaponActions: Record<WeaponId, Map<string, THREE.AnimationAction>>;
-  private readonly weaponMixers: Record<WeaponId, THREE.AnimationMixer>;
-  private readonly weapons: Record<WeaponId, THREE.Object3D>;
-  private readonly sights: Record<WeaponId, THREE.Object3D>;
-  private readonly muzzles: Record<WeaponId, THREE.Object3D>;
+  private readonly weaponActions: Record<Exclude<WeaponId, "tt33">, Map<string, THREE.AnimationAction>>;
+  private readonly weaponMixers: Record<Exclude<WeaponId, "tt33">, THREE.AnimationMixer>;
+  private readonly weapons: Record<Exclude<WeaponId, "tt33">, THREE.Object3D>;
+  private readonly sights: Record<Exclude<WeaponId, "tt33">, THREE.Object3D>;
+  private readonly muzzles: Record<Exclude<WeaponId, "tt33">, THREE.Object3D>;
+  private readonly originalHands: THREE.Group;
+  private tt33?: TT33View;
+  private tt33Loading?: Promise<void>;
   private readonly sightOffset = new THREE.Vector3();
   private weapon: WeaponId = 'rifle';
   private handAction?: THREE.AnimationAction;
@@ -38,6 +42,7 @@ export class M8ViewModel {
     pistol: {scene: THREE.Group; animations: THREE.AnimationClip[]},
   ) {
     // The Unreal view rig looks down +Z. The Three.js camera looks down -Z.
+    this.originalHands = hands;
     hands.rotation.y = Math.PI;
     this.group.add(hands);
     this.handsMixer = new THREE.AnimationMixer(hands);
@@ -77,12 +82,24 @@ export class M8ViewModel {
     return marker;
   }
 
+  ready(weapon: WeaponId) { return weapon !== 'tt33' || !!this.tt33; }
+  prepare(weapon: WeaponId): Promise<void> {
+    if(this.ready(weapon))return Promise.resolve();
+    if(!this.tt33Loading)this.tt33Loading=new GLTFLoader().loadAsync('/assets/tt33/view.glb').then(gltf=>{
+      this.tt33=new TT33View(gltf);this.tt33.group.visible=false;this.group.add(this.tt33.group);
+    }).catch(error=>{this.tt33Loading=undefined;throw error;});
+    return this.tt33Loading;
+  }
+  takeSounds(){return this.weapon==='tt33'?this.tt33!.takeSounds():[];}
   equip(weapon: WeaponId) {
+    if(!this.ready(weapon))return;
     this.handsMixer.stopAllAction();
-    this.weaponMixers[this.weapon].stopAllAction();
+    if(this.weapon !== "tt33") this.weaponMixers[this.weapon].stopAllAction();
     this.handAction = undefined;
     this.partAction = undefined;
     this.weapon = weapon;
+    this.originalHands.visible = weapon !== 'tt33';if(this.tt33)this.tt33!.group.visible = weapon === 'tt33';
+    if (weapon === 'tt33') { this.tt33!.equip();return; }
     this.weapons.rifle.visible = weapon === 'rifle';
     this.weapons.pistol.visible = weapon === 'pistol';
     this.handsActions.get(weapon + 'Idle')!.reset().play();
@@ -93,10 +110,12 @@ export class M8ViewModel {
   }
 
   fire() {
+    if(this.weapon === 'tt33'){this.tt33!.fire();return;}
     this.playPart('fire', 0);
   }
 
   reload(duration: number, empty: boolean) {
+    if(this.weapon === 'tt33'){this.tt33!.reload(duration);return;}
     const action = this.handsActions.get(this.weapon + (empty ? 'Empty' : 'Reload'));
     if (action) {
       this.handAction?.stop();
@@ -110,6 +129,7 @@ export class M8ViewModel {
   }
 
   finishReload() {
+    if(this.weapon === 'tt33'){this.tt33!.finishReload();return;}
     this.handAction?.stop();
     this.partAction?.stop();
     this.handAction = undefined;
@@ -119,6 +139,7 @@ export class M8ViewModel {
 
   private playPart(name: string, duration: number) {
     this.partAction?.stop();
+    if(this.weapon === 'tt33')return;
     const action = this.weaponActions[this.weapon].get(name);
     if (!action) return;
     this.partAction = action.reset().setLoop(THREE.LoopOnce, 1);
@@ -128,17 +149,23 @@ export class M8ViewModel {
   }
 
   update(delta: number) {
+    if(this.weapon === 'tt33'){this.tt33!.update(delta);return;}
     this.handsMixer.update(delta);
     this.weaponMixers[this.weapon].update(delta);
   }
 
+  setAim(value: boolean) { if(this.weapon === 'tt33')this.tt33!.aim(value); }
+  viewFov() { return this.weapon === 'tt33' ? this.tt33!.fov : 65; }
+
   aimPoint() { return this.sightOffset; }
 
   muzzlePoint(output: THREE.Vector3) {
+    if(this.weapon === 'tt33')return this.group.worldToLocal(this.tt33!.muzzlePoint(output));
     return this.group.worldToLocal(this.muzzles[this.weapon].getWorldPosition(output));
   }
 
   makeWorldWeapon(weapon: WeaponId = 'rifle') {
+    if(weapon === 'tt33') return this.tt33!.worldWeapon();
     const model = clone(this.weapons[weapon]);
     model.visible = true;
     return model;
