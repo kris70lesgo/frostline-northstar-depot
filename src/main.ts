@@ -2,6 +2,7 @@ import * as THREE from "three";
 import "./style.css";
 import "./hud.css";
 import "./menu.css";
+import { ShootingRange } from "./range";
 import { menuMarkup, menuIcon, setupMenu } from "./menu";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { loadArena } from "./assets";
@@ -120,6 +121,10 @@ class FrostlineGame {
   private muzzleLight?: THREE.PointLight;
   private mode: "lobby" | "playing" | "paused" = "lobby";
   private training = true;
+  private rangeActive = false;
+  private rangeViewLights = new Map<THREE.Light,number>();
+  private range?: ShootingRange;
+  private rangeLoading?: Promise<ShootingRange>;
   private assetsReady = false;
   private kit?: M8ViewModel;
   private weaponKick = 0;
@@ -412,6 +417,7 @@ class FrostlineGame {
     window.addEventListener("mouseup", (event) => this.onMouseUp(event));
     document.addEventListener("pointerlockchange", () => this.onPointerLockChange());
     $("#deploy-button").addEventListener("click", () => this.startMatch(true));
+    $("#range-button").addEventListener("click",()=>{void this.startRange();});
     $("#training-button").addEventListener("click", () => this.startMatch(false));
     $("#new-room").addEventListener("click", () => {
       const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -438,6 +444,10 @@ class FrostlineGame {
     if ($<HTMLDialogElement>("#menu-dialog").open) return;
     if(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)return;
     if (key === "keym" && this.mode === "playing") { $(".combat-radar").classList.toggle("expanded"); return; }
+    if(this.rangeActive&&this.mode==='playing'&&this.range){
+      if(key==='keyt'){this.range.clear();$("#room-status").textContent=this.range.status;this.toast('TARGET CLEARED');return;}
+      if(key==='keyl'){this.range.toggleLight();this.syncRangeLighting();return;}
+    }
     this.keys.add(key);
     if (key === "escape" && this.mode === "playing") {
       this.pause();
@@ -508,9 +518,39 @@ class FrostlineGame {
     if (this.mode === "playing" && document.pointerLockElement === this.canvas) $("#pause-screen").classList.add("hidden");
   }
 
+  private syncRangeLighting() {
+    const dim=this.rangeActive&&this.range?.dark;
+    this.viewScene.traverse(object=>{
+      if(!(object instanceof THREE.Light))return;
+      if(!this.rangeViewLights.has(object))this.rangeViewLights.set(object,object.intensity);
+      object.intensity=this.rangeViewLights.get(object)!*(dim?.17:1);
+    });
+    this.viewScene.environmentIntensity=dim?.12:.75;
+  }
+
+  private async startRange() {
+    if(!this.assetsReady||!this.kit){this.toast('WAIT FOR ASSET LOADING');return;}
+    const button=$<HTMLButtonElement>('#range-button');button.disabled=true;button.textContent='LOADING RANGE…';
+    try {
+      this.rangeLoading ??= ShootingRange.load().catch(error=>{this.rangeLoading=undefined;throw error;});
+      const [range]=await Promise.all([this.rangeLoading,this.kit.prepare('tt33')]);
+      if(this.mode!=='lobby')return;
+      this.range=range;this.selectedSecondary='tt33';this.startMatch(true);
+      this.rangeActive=true;range.clear();this.syncRangeLighting();
+      this.bots.forEach(bot=>{bot.alive=false;bot.group.visible=false;});
+      this.player.copy(range.spawn);this.camera.position.set(range.spawn.x,1.64,range.spawn.z);
+      this.activeSlot='secondary';this.equipWeapon();this.renderWeaponOptions();
+      $('#game-ui').classList.add('practice-range');$('#room-status').classList.remove('hidden');
+      $('#room-status').textContent=range.status;$('#network-state').textContent='SHOOTING RANGE';
+      this.toast('TT-33 RANGE · T CLEAR TARGET · L TOGGLE LIGHTS · ESC MENU');
+    } catch(error){console.error(error);this.toast('RANGE LOAD FAILED · TRY AGAIN');}
+    finally {button.disabled=false;button.textContent='SHOOTING RANGE ↗';}
+  }
+
   private startMatch(training: boolean) {
     if (!this.assetsReady) { this.toast("WAIT FOR ASSET LOADING"); return; }
     if(this.kit&&!this.kit.ready(this.selectedSecondary)){this.toast('WAIT FOR TT-33 LOADING');return;}
+    this.rangeActive=false;this.syncRangeLighting();$("#game-ui").classList.remove("practice-range");
     this.matchEpoch++;
     this.reloadTimer=0;this.fireTimer=0;this.cameraBaseY=1.64;this.verticalVelocity=0;this.grounded=true;
     this.keys.clear();this.fireHeld=false;this.ads=false;
@@ -605,6 +645,7 @@ class FrostlineGame {
 
   private returnToLobby() {
     this.mode = "lobby";
+    this.rangeActive=false;this.syncRangeLighting();$("#game-ui").classList.remove("practice-range");
     this.matchEpoch++;if(this.resultTimer)clearTimeout(this.resultTimer);
     $("#results").classList.add("hidden");
     this.fireHeld = false;this.keys.clear();
@@ -677,6 +718,12 @@ class FrostlineGame {
     for(let pellet=0;pellet<spec.pellets;pellet++){
       const radius=spread*Math.sqrt(Math.random()),angle=Math.random()*Math.PI*2;
       directions.push(forward.clone().addScaledVector(right,Math.cos(angle)*radius).addScaledVector(up,Math.sin(angle)*radius).normalize());
+    }
+    if(this.rangeActive&&this.range){
+      let hit=false;
+      for(const ray of directions){this.tempRay.set(origin,ray);hit=this.range.fire(this.tempRay,spec.range)||hit;}
+      if(hit){this.playKitSound('Hit',.16);$('#hit-marker').classList.add('show');window.setTimeout(()=>$('#hit-marker').classList.remove('show'),130);}
+      $('#room-status').textContent=this.range.status;this.refreshHUD();return;
     }
     const damageByBot=new Map<Bot,{damage:number;headshot:boolean}>();
     const targets: THREE.Object3D[] = this.solids.slice();
@@ -854,7 +901,7 @@ class FrostlineGame {
     }
   }
 
-  private isWalkable(x: number, z: number, radius: number) { return !blocked(x,z,radius); }
+  private isWalkable(x: number, z: number, radius: number) { return this.rangeActive&&this.range ? !this.range.blocked(x,z,radius) : !blocked(x,z,radius); }
 
   private addTracer(origin: THREE.Vector3, direction: THREE.Vector3, distance: number, color: number, opacity = 0.86) {
     const end = origin.clone().addScaledVector(direction, distance);
@@ -1128,8 +1175,8 @@ class FrostlineGame {
     }
     if (this.mode === "playing" && !this.matchOver) {
       this.movePlayer(delta);
-      this.updateRadar(delta);
-      this.updateBots(delta);
+      if(!this.rangeActive)this.updateRadar(delta);
+      if(!this.rangeActive)this.updateBots(delta);
       this.updateRemoteMeshes(delta);
       this.fireTimer = Math.max(0, this.fireTimer - delta);
       if (this.fireHeld && this.currentWeapon().automatic && this.fireTimer <= 0 && this.reloadTimer <= 0) this.shoot();
@@ -1138,7 +1185,7 @@ class FrostlineGame {
         if (this.reloadTimer <= 0) this.finishReload();
       }
       if (this.killedPulse > 0) this.killedPulse -= delta;
-      this.clockLeft -= delta;
+      if(!this.rangeActive)this.clockLeft -= delta;
       this.networkTimer += delta;
       if (this.networkTimer >= 0.08) {
         this.networkTimer = 0;
@@ -1146,7 +1193,7 @@ class FrostlineGame {
       }
       const seconds = Math.max(0, Math.ceil(this.clockLeft));
       $("#match-clock").textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
-      if (this.clockLeft <= 0 && this.training) this.finishMatch(false);
+      if (this.clockLeft <= 0 && this.training && !this.rangeActive) this.finishMatch(false);
       if(this.training && this.health<100 && performance.now()-this.lastDamageAt>4500){this.health=Math.min(100,this.health+delta*12);this.refreshHUD();}
     }
     if(import.meta.env.DEV)this.canvas.dataset.metrics=JSON.stringify({mode:this.mode,position:this.player.toArray(),calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,scale:this.adaptiveScale});
@@ -1156,7 +1203,7 @@ class FrostlineGame {
       this.camera.position.set(23,14,28);this.camera.lookAt(0,1,0);
       this.renderer.render(this.scene,this.camera);
     }else{
-      this.renderer.render(this.scene,this.camera);
+      this.renderer.render(this.rangeActive&&this.range ? this.range.scene : this.scene,this.camera);
       this.renderer.clearDepth();
       this.renderer.render(this.viewScene,this.viewCamera);
     }

@@ -39,3 +39,6 @@
 .front-footer{min-height:56px;padding-right:165px}
 @media(max-width:900px){.front-footer>span:last-child{display:none}}
 @media(max-width:650px){.front-footer{min-height:60px;padding-right:150px;font-size:6px}}
+.front-queue-meta #range-button{margin-left:auto;padding:5px 0;border:0;border-bottom:1px solid #ffdc5570;background:none;color:#ffdc55;font:700 10px Rajdhani,sans-serif;letter-spacing:.08em}.front-queue-meta #range-button:hover{color:white;border-color:white}.front-queue-meta #range-button:disabled{opacity:.5;cursor:wait}
+.game-ui.practice-range .combat-radar,.game-ui.practice-range .score-plate,.game-ui.practice-range .match-objective{display:none}
+.game-ui.practice-range .room-status{max-width:calc(100vw - 40px);width:780px;font-size:11px;line-height:1.5}

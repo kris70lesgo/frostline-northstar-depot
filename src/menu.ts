@@ -35,7 +35,7 @@ export const menuMarkup = `
         <div class="front-queues">
           <article class="front-queue front-solo"><div class="front-queue-top">${icon('Mode_Survival','GameModes')}<span>SOLO WARM-UP<small>NO WAITING. JUST PLAY.</small></span><span class="front-queue-index">01</span></div>
             <h3>INSTANT PLAY</h3><p>Find your rhythm against six bots.</p>
-            <div class="front-queue-meta"><span>YOU + 6 BOTS</span><span>FREE-FOR-ALL</span></div>
+            <div class="front-queue-meta"><span>YOU + 6 BOTS</span><button id="range-button">SHOOTING RANGE ↗</button></div>
             <button class="front-action front-confirm" id="deploy-button">${icon('Sys_Play')}<span>DROP IN</span><kbd>ENTER</kbd></button>
           </article>
           <article class="front-queue front-multi"><div class="front-queue-top">${icon('Mode_TeamDeathmatch','GameModes')}<span>PLAY TOGETHER<small>YOUR FRIENDS. YOUR ROOM.</small></span><span class="front-queue-index">02</span></div>

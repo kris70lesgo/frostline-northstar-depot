@@ -106,3 +106,21 @@ python scripts/pack-tt33.py 'source-assets/tt33/1_Models/GLB/TT33.glb'
 npx tsx scripts/check-tt33.ts
 npx tsx scripts/check-arsenal.ts
 ```
+
+### Shooting range
+
+Click **Shooting Range ↗** inside the Instant Play card. This loads a browser
+adaptation of the supplied LiminalProps Windows shooting-range demo, with its
+concrete/wood/steel/rubber textures and paper target. The Windows executable is
+not run or embedded; the lane geometry and behavior are implemented in Three.js.
+
+The range starts with the TT-33 and its own animated hands. You can switch to
+your M8 primary with **1** and back with **2**. Practice has no bots or time limit.
+**T** clears bullet marks and resets hit/shot/accuracy/score counters. **L** toggles
+lighting, including viewmodel lights. **Esc** opens the normal pause menu.
+Bullet marks use a fixed pool of 128 instances. Range textures load on demand.
+Solo bot play and multiplayer continue to use Northstar Depot.
+
+`npx tsx scripts/check-range.ts` checks collision, hits/misses, scoring, range,
+decal limits, reset and lighting. `scripts/pack-range.py` extracts and optimizes
+the embedded Godot demo textures/reference images without executing the .exe.

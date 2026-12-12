@@ -40,3 +40,17 @@ The game includes an optimized GLB with all eight animation clips, the authored
 hands/camera, and PBR textures, plus the five supplied Foley sounds. Reload events
 follow `timings.csv` at 0.90, 2.15, 2.96 and 3.25 seconds. The source license is
 preserved at `public/assets/tt33/LICENSE.txt`.
+
+## LiminalProps TT-33 shooting range
+
+The user supplied `LiminalProps_TT33_Free_Shooting_Range_v1`, a compiled Windows
+Godot demo. Its README states the weapon, sounds and animations match the TT-33
+asset pack. The supplied LiminalProps license is preserved under
+`public/assets/range/LICENSE.txt` and locally with the demo README under
+`source-assets/range/`.
+
+The browser practice mode adapts the reference lane using embedded concrete,
+floor, steel, rubber, oak, paper target and bullet-hole textures, extracted
+without running the executable and optimized as WebP. Lane geometry, hit
+tracking, bullet mark pooling and lighting controls are TypeScript code; this
+is a browser adaptation, not a Godot/Windows executable running on the web.
