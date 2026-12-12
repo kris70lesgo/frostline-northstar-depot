@@ -553,7 +553,7 @@ class FrostlineGame {
       const map=await this.experimentalLoading.get(id)!;
       if(this.kit)await this.kit.prepare(this.selectedSecondary);
       if(this.mode!=='lobby')return;
-      map.scene.environment=this.viewScene.environment;map.scene.environmentIntensity=.55;
+      map.scene.environment=this.viewScene.environment;map.scene.environmentIntensity=id==='scifi'?.38:.55;
       this.startMatch(!multiplayer,id,map);
     }catch(error){console.error(error);this.toast('MAP LOAD FAILED · TRY AGAIN');}
     finally{button.disabled=false;button.textContent=label;}

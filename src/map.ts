@@ -14,7 +14,7 @@ export const isMapId=(value:unknown):value is MapId=>value==='depot'||value==='s
 export const mapName=(id:MapId)=>id==='scifi'?'ORBITAL STATION':id==='town'?'SLAVIC QUARTER':'NORTHSTAR DEPOT';
 export const MAPS={
  depot:{size:32,cover:COVER,spawns:SPAWNS},
- scifi:{size:27,cover:combatLayout('scifi').filter(p=>p.solid!==false&&p.h>0).map(placementBounds),spawns:[[-23,24],[23,-24],[23,24],[-23,-24],[-14,24],[14,-24],[-24,4],[24,-10]] as [number,number][]},
+ scifi:{size:27,cover:[...combatLayout('scifi').filter(p=>p.solid!==false&&p.h>0).map(placementBounds),{x:0,z:-3,w:3.5,h:4.8,d:3.5,y:0}],spawns:[[0,24],[23,-24],[23,24],[-23,-24],[-14,24],[14,-24],[-24,4],[24,-10]] as [number,number][]},
  town:{size:28,cover:combatLayout('town').filter(p=>p.solid!==false&&p.h>0).map(placementBounds),spawns:[[-24,24],[24,-24],[24,24],[-24,-24],[-8,24],[8,-24],[-25,-10],[25,12]] as [number,number][]},
 };
 export function blocked(x:number,z:number,r=.4,map:MapId='depot') {

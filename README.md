@@ -132,8 +132,11 @@ Open **Maps** and choose **Orbital Station** or **Slavic Quarter**, then select
 Northstar Depot remains the default. Each new map supports six bots or eight
 networked players, with 8-minute rounds and a 20-elimination goal.
 
-Orbital Station has connected reactor passages, a roofed service tunnel and
-staggered cargo cover. Slavic Quarter has winding exterior streets between
+Orbital Station has an enclosed ten-meter containment hall, layered wall panels,
+upper service ledges, a roofed bypass and staggered cargo cover. The Standard/free
+pack includes 190 models but no specimen tank or assembled demo scene. Its central
+chamber uses custom browser glass/rings around the supplied rigged Cyclop alien;
+this is a reference-inspired reconstruction, not the promotional scene. Slavic Quarter has winding exterior streets between
 buildings, a roofed market passage and courtyard cover. Both use a flat playable
 floor and solid building exteriors; building interiors are not navigable.
 Shared placement dimensions drive visual scale, client movement, bot navigation,
