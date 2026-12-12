@@ -10,6 +10,10 @@ const port = (server.address() as {port:number}).port;
 const endpoint = process.env.ARENA_URL || `ws://127.0.0.1:${port}/api/arena`;
 const wait = (ms:number) => new Promise(resolve => setTimeout(resolve,ms));
 const sockets: WebSocket[] = [];
+async function until(predicate: () => boolean, message: string) {
+  for (let i=0;i<100&&!predicate();i++) await wait(50);
+  assert.ok(predicate(),message);
+}
 async function connect(room:string,primary:string,secondary:string) {
   const ws = new WebSocket(endpoint);sockets.push(ws);const packets: any[] = [];
   ws.on('message',data=>packets.push(JSON.parse(String(data))));
@@ -27,17 +31,17 @@ try {
     const shooter = await connect(room,primary,secondary);
     const observer = await connect(room,'rifle','pistol');
     if(spec.slot==='secondary')shooter.ws.send(JSON.stringify({type:'switch',weapon:spec.id}));
-    await wait(100);
+    await until(() => observer.packets.some(p=>p.type==='players'&&p.players.some((p:any)=>p.id===shooter.packets[0].id&&p.weapon===spec.id)),`${spec.id} equipped`);
     const state = observer.packets.filter(p=>p.type==='players').at(-1);
     assert.equal(state.players.find((p:any)=>p.id===shooter.packets[0].id).weapon,spec.id);
     const fire = () => shooter.ws.send(JSON.stringify({type:'fire',weapon:spec.id,aim:[0,1,0],directions:Array.from({length:spec.pellets},()=>[0,1,0])}));
-    fire();await wait(100);
+    fire();await until(()=>observer.packets.filter(p=>p.type==='shot').length===1,`${spec.id} shot broadcast`);
     assert.equal(observer.packets.filter(p=>p.type==='shot').length,1,`${spec.id} fires`);
     assert.equal(observer.packets.find(p=>p.type==='shot').directions.length,spec.pellets);
     shooter.ws.send(JSON.stringify({type:'reload',weapon:spec.id}));
     await wait(Math.max(70,60000/spec.rpm));fire();await wait(100);
     assert.equal(observer.packets.filter(p=>p.type==='shot').length,1,'Reload blocks firing');
-    await wait(spec.reload*1000+100);fire();await wait(100);
+    await wait(spec.reload*1000+100);fire();await until(()=>observer.packets.filter(p=>p.type==='shot').length===2,`${spec.id} shot after reload`);
     assert.equal(observer.packets.filter(p=>p.type==='shot').length,2,`${spec.id} fires after reload`);
     // A weapon outside the chosen loadout must never be accepted.
     const other = WEAPON_LIST.find(w=>w.id!==primary&&w.id!==secondary)!;
