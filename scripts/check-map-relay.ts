@@ -20,7 +20,8 @@ try{
  assert.equal(b.welcome.players.length,2);assert.equal(c.welcome.players.length,1);assert.equal(d.welcome.players.length,2);
  await delay(200);
  for(const client of [a,b,c,d])assert.ok(client.packets.filter(p=>p.type==='players').at(-1)?.players.length===2,'Map rooms isolated');
- a.socket.send(JSON.stringify({type:'state',position:[0,0,0],yaw:1}));await delay(150);
+ a.socket.send(JSON.stringify({type:'state',position:[0,0,0],yaw:1}));
+ for(let n=0;n<50;n++){const latest=b.packets.filter(p=>p.type==='players').at(-1)?.players.find((p:any)=>p.id===a.welcome.id);if(latest?.yaw===1)break;await delay(100);}
  const snapshot=b.packets.filter(p=>p.type==='players').at(-1).players.find((p:any)=>p.id===a.welcome.id);
  assert.deepEqual(snapshot.position,a.welcome.spawn,'Invalid teleport rejected');assert.equal(snapshot.yaw,1,'State relayed');
  console.log('PASS: two clients on each new map, map isolation, safe spawns, movement validation and state relay');
