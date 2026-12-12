@@ -54,3 +54,21 @@ floor, steel, rubber, oak, paper target and bullet-hole textures, extracted
 without running the executable and optimized as WebP. Lane geometry, hit
 tracking, bullet mark pooling and lighting controls are TypeScript code; this
 is a browser adaptation, not a Godot/Windows executable running on the web.
+
+## Experimental environment packs
+
+**Modular SciFi MegaKit [Standard]** was supplied by the user. Its included
+`License_Standard.txt` identifies Quaternius as the creator and dedicates it under
+CC0 1.0. The license is retained in the source copy and at
+`public/assets/experimental/scifi/LICENSE.txt`. Its glTF files are installed with
+corrected buffer paths and shared optimized texture paths; the menu preview is
+from the supplied `Preview_1.png`.
+
+The second supplied `glTF` folder contains 225 GLBs with EA03/Slavica naming and
+embedded color-sheet textures, corresponding to the town pack selected by the
+user. No license/readme was included in that folder. The complete source copy is
+retained at `source-assets/environments/town`, and the files are installed in the
+separate town runtime catalog. No authorship claim is made for either pack.
+
+Both experimental scenes are original test arrangements of supplied pieces,
+not recreations of promotional screenshots or changes to the default arena.

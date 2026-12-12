@@ -124,3 +124,34 @@ Solo bot play and multiplayer continue to use Northstar Depot.
 `npx tsx scripts/check-range.ts` checks collision, hits/misses, scoring, range,
 decal limits, reset and lighting. `scripts/pack-range.py` extracts and optimizes
 the embedded Godot demo textures/reference images without executing the .exe.
+
+### Experimental maps (opt-in only)
+
+Open **Test Maps** in the home navigation, then explicitly choose **Sci-Fi Bay**
+or **Slavic Courtyard**. These are separate solo test layouts with free movement,
+weapons, simple collision and three orange shooting targets. **T** resets target
+stats, **L** changes lighting and **Esc** opens the pause/return menu. They do not
+replace Northstar Depot, enter matchmaking, or load their model assets during
+normal Instant Play / Multiplayer / Shooting Range sessions.
+
+Both original folders were copied intact to `source-assets/environments/scifi`
+and `source-assets/environments/town`. All 190 sci-fi models and 225 town models
+are installed in separate runtime catalogs under `public/assets/experimental/`.
+The first test layouts use selected pieces from those complete catalogs; not all
+415 models are loaded or placed at once. Sci-fi images are shared and resized to
+512/1024px, repeated model instances share geometry/materials, and each map loads
+only when explicitly opened. The sci-fi card image is the pack's promotional
+preview, not a screenshot of the assembled sandbox.
+
+These modular packs do not include an assembled scene. Sci-Fi Bay is a station
+courtyard; Slavic Courtyard is an outdoor building/prop layout. Building interiors,
+steps and door collision are provisional; initial movement uses a flat floor and
+conservative exterior bounds. The prototypes await user visual/play testing.
+
+Rebuild asset catalogs with:
+
+```sh
+python scripts/pack-environments.py
+npx tsx scripts/catalog-environments.ts
+npx tsx scripts/check-experimental.ts
+```

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import "./style.css";
 import "./hud.css";
 import "./menu.css";
+import { ExperimentalMap, type ExperimentalId } from "./experimental";
 import { ShootingRange } from "./range";
 import { menuMarkup, menuIcon, setupMenu } from "./menu";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -123,7 +124,8 @@ class FrostlineGame {
   private training = true;
   private rangeActive = false;
   private rangeViewLights = new Map<THREE.Light,number>();
-  private range?: ShootingRange;
+  private range?: ShootingRange | ExperimentalMap;
+  private experimentalLoading = new Map<ExperimentalId,Promise<ExperimentalMap>>();
   private rangeLoading?: Promise<ShootingRange>;
   private assetsReady = false;
   private kit?: M8ViewModel;
@@ -417,6 +419,7 @@ class FrostlineGame {
     window.addEventListener("mouseup", (event) => this.onMouseUp(event));
     document.addEventListener("pointerlockchange", () => this.onPointerLockChange());
     $("#deploy-button").addEventListener("click", () => this.startMatch(true));
+    document.querySelectorAll<HTMLButtonElement>('[data-experiment]').forEach(button=>button.addEventListener('click',()=>{void this.startExperimental(button.dataset.experiment as ExperimentalId,button);}));
     $("#range-button").addEventListener("click",()=>{void this.startRange();});
     $("#training-button").addEventListener("click", () => this.startMatch(false));
     $("#new-room").addEventListener("click", () => {
@@ -526,6 +529,25 @@ class FrostlineGame {
       object.intensity=this.rangeViewLights.get(object)!*(dim?.17:1);
     });
     this.viewScene.environmentIntensity=dim?.12:.75;
+  }
+
+  private async startExperimental(id:ExperimentalId,button:HTMLButtonElement){
+    if(!this.assetsReady){this.toast('WAIT FOR GAME ASSETS');return;}
+    button.disabled=true;const label=button.textContent;button.textContent='LOADING TEST MAP…';
+    try{
+      if(!this.experimentalLoading.has(id))this.experimentalLoading.set(id,ExperimentalMap.load(id).catch(error=>{this.experimentalLoading.delete(id);throw error;}));
+      const map=await this.experimentalLoading.get(id)!;
+      if(this.mode!=='lobby')return;
+      if(this.kit)await this.kit.prepare(this.selectedSecondary);
+      if(this.mode!=='lobby')return;
+      map.scene.environment=this.viewScene.environment;map.scene.environmentIntensity=.55;
+      this.startMatch(true);this.range=map;this.rangeActive=true;map.clear();this.syncRangeLighting();
+      this.bots.forEach(bot=>{bot.alive=false;bot.group.visible=false;});
+      this.player.copy(map.spawn);this.camera.position.set(map.spawn.x,1.64,map.spawn.z);
+      $('#game-ui').classList.add('practice-range');$('#room-status').classList.remove('hidden');$('#room-status').textContent=map.status;
+      $('#network-state').textContent='EXPERIMENTAL SOLO';this.toast('TEST MAP · WASD MOVE · SHOOT THE ORANGE TARGETS · ESC MENU');
+    }catch(error){console.error(error);this.toast('TEST MAP LOAD FAILED · TRY AGAIN');}
+    finally{button.disabled=false;button.textContent=label;}
   }
 
   private async startRange() {

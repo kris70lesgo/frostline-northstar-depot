@@ -8,6 +8,7 @@ export const menuMarkup = `
   <nav class="front-nav" aria-label="Main menu">
     <button class="front-nav-item active" data-menu-view="play" aria-current="page">${icon('Sys_Home')}<span>PLAY</span></button>
     <button class="front-nav-item" data-menu-view="arsenal">${icon('HudWeapons_AssaultRifle','HUD_Weapons')}<span>LOADOUT</span></button>
+    <button class="front-nav-item" data-menu-view="maps"><span>TEST MAPS</span></button>
     <button class="front-nav-item" data-open-menu="controls">${icon('Flat_Sys_Info')}<span>CONTROLS</span></button>
   </nav>
   <div class="front-header-tools"><span class="front-server"><i></i><span id="menu-server">READY TO PLAY</span></span>
@@ -54,6 +55,13 @@ export const menuMarkup = `
         <aside class="front-weapon-panel"><div class="front-kicker">READY FOR DEPLOYMENT</div><div class="weapon-detail" id="weapon-detail"></div><div class="front-weapon-note">A primary for the fight.<br>A sidearm for the finish.</div><div class="front-weapon-controls"><span><kbd>1</kbd> PRIMARY</span><span><kbd>2</kbd> SIDEARM</span><span><kbd>R</kbd> RELOAD</span></div><button class="front-action front-confirm" data-menu-view="play">${icon('Sys_Check')}<span>LOADOUT READY</span></button></aside>
       </div>
     </section>
+    <section class="front-experiments" id="experimental-maps" hidden>
+      <div class="front-arsenal-heading"><div><div class="front-kicker">SEPARATE FROM THE LIVE ARENA</div><h1>EXPERIMENTAL <em>MAPS.</em></h1><p>Early test layouts. Explore the assets, movement, collision and shooting.</p></div><button class="front-back" data-menu-view="play">← BACK TO PLAY</button></div>
+      <div class="front-experiment-cards">
+        <article><div class="front-test-tag">OPT-IN TEST · 01</div><img src="/assets/experimental/scifi-preview.webp" alt="Modular sci-fi asset pack preview" loading="lazy"/><h2>SCI-FI BAY</h2><p>A modular station sandbox with metal platforms, walls, columns and cargo cover.</p><small>190 SOURCE MODELS · SOLO FREE ROAM · TARGET PRACTICE</small><button class="front-action front-confirm" data-experiment="scifi">ENTER SCI-FI TEST ↗</button></article>
+        <article><div class="front-test-tag">OPT-IN TEST · 02</div><div class="front-town-preview" aria-hidden="true">SLAVIC<br/>COURTYARD<span>MODULAR TOWN KIT</span></div><h2>SLAVIC COURTYARD</h2><p>An outdoor test square with town buildings, sheds, trees and prop cover.</p><small>225 SOURCE MODELS · SOLO FREE ROAM · TARGET PRACTICE</small><button class="front-action front-confirm" data-experiment="town">ENTER TOWN TEST ↗</button></article>
+      </div><p class="front-experiment-note">These are new assembled layouts, not the pack's promotional scenes. Northstar Depot remains the default for Instant Play and Multiplayer. Press Esc to return after exploring.</p>
+    </section>
     <footer class="front-footer"><span>FROSTLINE <i>/</i> NORTHSTAR DEPOT</span><span>KEYBOARD + MOUSE RECOMMENDED</span><span>FREE-FOR-ALL <i>•</i> WEB EDITION</span></footer>
   </div>
 </main>
@@ -69,11 +77,12 @@ export function setupMenu() {
   const lobby = document.querySelector<HTMLElement>('#lobby')!;
   const play = document.querySelector<HTMLElement>('#play')!;
   const arsenal = document.querySelector<HTMLElement>('#loadout')!;
+  const maps = document.querySelector<HTMLElement>('#experimental-maps')!;
   const dialog = document.querySelector<HTMLDialogElement>('#menu-dialog')!;
   document.querySelectorAll<HTMLElement>('[data-menu-view]').forEach(button => button.addEventListener('click',event => {
     event.preventDefault();
-    const view = button.dataset.menuView === 'arsenal' ? 'arsenal' : 'play';
-    lobby.dataset.view = view;play.hidden = view !== 'play';arsenal.hidden = view !== 'arsenal';
+    const view = button.dataset.menuView === 'maps' ? 'maps' : button.dataset.menuView === 'arsenal' ? 'arsenal' : 'play';
+    lobby.dataset.view = view;play.hidden = view !== 'play';arsenal.hidden = view !== 'arsenal';maps.hidden = view !== 'maps';
     document.querySelectorAll<HTMLElement>('.front-nav-item[data-menu-view]').forEach(item => {
       item.classList.toggle('active',item.dataset.menuView === view);
       if (item.dataset.menuView === view) item.setAttribute('aria-current','page'); else item.removeAttribute('aria-current');
