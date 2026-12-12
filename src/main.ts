@@ -9,7 +9,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { loadArena } from "./assets";
 import { M8ViewModel } from "./m8";
 import { SoldierLibrary } from "./soldier";
-import { COVER, blocked, SPAWNS } from "./map";
+import { COVER, blocked, SPAWNS, MAPS, mapName, chooseSpawn, findPath, wallDistance, type MapId } from "./map";
 import { WEAPONS, WEAPON_LIST, isWeaponId, type WeaponId, type WeaponSpec } from "./weapons";
 
 type Bot = {
@@ -22,6 +22,8 @@ type Bot = {
   phase: number;
   alive: boolean;
   name: string;
+  path?: [number,number][];
+  replan?: number;
 };
 
 type RemotePlayer = {
@@ -55,6 +57,7 @@ root.innerHTML = [
   '  <div class="scoreboard" id="scoreboard"><div class="scoreboard-head"><span>FIELD ROSTER</span><span>ELIMS</span></div><div id="scoreboard-rows"></div></div>',
   '</section>',
   '<section class="pause-screen front-pause hidden" id="pause-screen"><div class="pause-card"><div class="eyebrow"><span class="eyebrow-line"></span> TACTICAL PAUSE</div><h2>MATCH<br /><em>PAUSED.</em></h2><p>Instant Play pauses here. Multiplayer stays live while this menu is open.</p><button class="button button-primary" id="resume-button"><span class="button-icon">▶</span><span>RETURN TO MATCH</span></button><button class="pause-exit" id="exit-button">ABORT TO READY ROOM <span>↗</span></button><div class="pause-controls"><span>WASD <i>MOVE</i></span><span>LMB <i>FIRE</i></span><span>R <i>RELOAD</i></span><span>SHIFT <i>SPRINT</i></span></div></div></section>',
+  '<div class="capture-gate hidden" id="capture-gate"><div><h2>ENTER THE MATCH</h2><p>Capture your mouse to look around. Escape releases it.</p><button id="capture-button">CLICK TO PLAY</button></div></div>',
   '<div class="toast" id="toast"></div>',
   '<div class="results front-results hidden" id="results"><div class="pause-card"><div class="eyebrow">OPERATION COMPLETE</div><h2 id="result-title">MATCH OVER</h2><p id="result-stats"></p><button class="button button-primary" id="again-button">RETURN TO READY ROOM</button></div></div>',
 ].join("");
@@ -75,12 +78,12 @@ class ArenaNetwork {
   connected = false;
   onPacket: (packet: Packet) => void = () => undefined;
   onStatus: (online: boolean) => void = () => undefined;
-  connect(name: string, room: string, primary: WeaponId, secondary: WeaponId) {
+  connect(name: string, room: string, primary: WeaponId, secondary: WeaponId, map: MapId) {
     this.disconnect(); this.active = true;
     const scheme = location.protocol === "https:" ? "wss:" : "ws:";
     const socket = new WebSocket(scheme + "//" + location.host + "/api/arena");
     this.socket = socket;
-    socket.onopen = () => { this.connected = true; this.onStatus(true); this.send({ type: "join", name, room, primary, secondary }); };
+    socket.onopen = () => { this.connected = true; this.onStatus(true); this.send({ type: "join", name, room, primary, secondary, map }); };
     socket.onmessage = event => {
       if (socket !== this.socket) return;
       try {
@@ -124,7 +127,9 @@ class FrostlineGame {
   private training = true;
   private rangeActive = false;
   private rangeViewLights = new Map<THREE.Light,number>();
-  private range?: ShootingRange | ExperimentalMap;
+  private range?: ShootingRange;
+  private activeMapId: MapId = "depot";
+  private combatEnvironment?: ExperimentalMap;
   private experimentalLoading = new Map<ExperimentalId,Promise<ExperimentalMap>>();
   private rangeLoading?: Promise<ShootingRange>;
   private assetsReady = false;
@@ -155,7 +160,7 @@ class FrostlineGame {
   private matchOver = false;
   private ads = false;
   private fireHeld = false;
-  private dragLook = false;
+
   private audio?: AudioContext;
   private hitObjects = new Map<THREE.Object3D, Bot>();
   private tempForward = new THREE.Vector3();
@@ -230,8 +235,11 @@ class FrostlineGame {
   }
 
   private buildRadar() {
-    const pieces=COVER.map((item) => `<rect x="${item.x-item.w/2}" y="${item.z-item.d/2}" width="${item.w}" height="${item.d}" rx=".35"/>`);
+    const pieces=MAPS[this.activeMapId].cover.filter(c=>(c.y??0)<2).map((item) => `<rect x="${item.x-item.w/2}" y="${item.z-item.d/2}" width="${item.w}" height="${item.d}" rx=".35"/>`);
     $("#radar-cover").innerHTML=pieces.map(item=>item.replace("<rect ",'<rect class="radar-obstacle" ')).join("");
+    $(".radar-head span").textContent=mapName(this.activeMapId);
+    const labels=document.querySelectorAll('.radar-labels text');
+    if(labels[1])labels[1].textContent=this.activeMapId==='scifi'?'REACTOR':this.activeMapId==='town'?'MARKET':'DEPOT';
     $("#briefing-cover").innerHTML=pieces.map(item=>item.replace("<rect ",'<rect class="briefing-obstacle" ')).join("");
   }
 
@@ -259,7 +267,7 @@ class FrostlineGame {
       const targetPoint=new THREE.Vector3(target.position.x,target.position.y+1.35,target.position.z);
       const direction=targetPoint.sub(origin).normalize();
       this.tempRay.set(origin,direction);this.tempRay.far=distance-.5;
-      return this.tempRay.intersectObjects(this.solids,false).length===0;
+      return this.tempRay.intersectObjects(this.combatSolids(),false).length===0;
     });
     $("#radar-blips").innerHTML=visible.map(target=>`<path class="radar-contact" d="M${target.position.x.toFixed(2)} ${(target.position.z-1.5).toFixed(2)} l1.5 2.5 -3 0 Z"/>`).join("");
   }
@@ -419,7 +427,7 @@ class FrostlineGame {
     window.addEventListener("mouseup", (event) => this.onMouseUp(event));
     document.addEventListener("pointerlockchange", () => this.onPointerLockChange());
     $("#deploy-button").addEventListener("click", () => this.startMatch(true));
-    document.querySelectorAll<HTMLButtonElement>('[data-experiment]').forEach(button=>button.addEventListener('click',()=>{void this.startExperimental(button.dataset.experiment as ExperimentalId,button);}));
+    document.querySelectorAll<HTMLButtonElement>('[data-experiment]').forEach(button=>button.addEventListener('click',()=>{void this.startExperimental(button.dataset.experiment as ExperimentalId,button,button.dataset.queue==='multi');}));
     $("#range-button").addEventListener("click",()=>{void this.startRange();});
     $("#training-button").addEventListener("click", () => this.startMatch(false));
     $("#new-room").addEventListener("click", () => {
@@ -427,6 +435,8 @@ class FrostlineGame {
       const bytes=crypto.getRandomValues(new Uint8Array(6));
       ($("#room-code") as HTMLInputElement).value=Array.from(bytes,b=>alphabet[b%alphabet.length]).join("");
     });
+    $("#capture-button").addEventListener("click",()=>this.captureMouse());
+    document.addEventListener("pointerlockerror",()=>{if(this.mode==="playing")$("#capture-gate").classList.remove("hidden");});
     $("#resume-button").addEventListener("click", () => this.resume());
     $("#exit-button").addEventListener("click", () => this.returnToLobby());
     $("#sound-toggle").addEventListener("click", (event) => {
@@ -479,7 +489,7 @@ class FrostlineGame {
   }
 
   private onMouseMove(event: MouseEvent) {
-    if (this.mode !== "playing" || (document.pointerLockElement !== this.canvas && !(this.dragLook && event.buttons !== 0))) return;
+    if (this.mode !== "playing" || document.pointerLockElement !== this.canvas) return;
     const sensitivity = 0.0021;
     const swayLimit = this.ads ? .015 : .085;
     this.lookSway.set(
@@ -494,10 +504,12 @@ class FrostlineGame {
   private onMouseDown(event: MouseEvent) {
     if (this.mode === "lobby") return;
     if (this.mode === "paused") {
-      if (event.target === $("#pause-screen")) this.resume();
+      if (event.target === $("#pause-screen") || event.target===this.canvas) this.resume();
       return;
     }
+    if(document.pointerLockElement!==this.canvas){if(event.target===this.canvas)this.captureMouse();return;}
     if (event.button === 2) {
+      event.preventDefault();
       this.ads = true;
       $("#crosshair").classList.add("ads");
       return;
@@ -517,8 +529,10 @@ class FrostlineGame {
   }
 
   private onPointerLockChange() {
-    if (this.mode === "playing" && document.pointerLockElement !== this.canvas) this.pause();
-    if (this.mode === "playing" && document.pointerLockElement === this.canvas) $("#pause-screen").classList.add("hidden");
+    const captured=document.pointerLockElement===this.canvas;
+    document.body.classList.toggle('fps-captured',captured);
+    if(captured){$('#capture-gate').classList.add('hidden');if(this.mode==='playing')$('#pause-screen').classList.add('hidden');}
+    else if(this.mode==='playing')this.pause();
   }
 
   private syncRangeLighting() {
@@ -531,22 +545,17 @@ class FrostlineGame {
     this.viewScene.environmentIntensity=dim?.12:.75;
   }
 
-  private async startExperimental(id:ExperimentalId,button:HTMLButtonElement){
+  private async startExperimental(id:ExperimentalId,button:HTMLButtonElement,multiplayer:boolean){
     if(!this.assetsReady){this.toast('WAIT FOR GAME ASSETS');return;}
-    button.disabled=true;const label=button.textContent;button.textContent='LOADING TEST MAP…';
+    button.disabled=true;const label=button.textContent;button.textContent='LOADING MAP…';
     try{
       if(!this.experimentalLoading.has(id))this.experimentalLoading.set(id,ExperimentalMap.load(id).catch(error=>{this.experimentalLoading.delete(id);throw error;}));
       const map=await this.experimentalLoading.get(id)!;
-      if(this.mode!=='lobby')return;
       if(this.kit)await this.kit.prepare(this.selectedSecondary);
       if(this.mode!=='lobby')return;
       map.scene.environment=this.viewScene.environment;map.scene.environmentIntensity=.55;
-      this.startMatch(true);this.range=map;this.rangeActive=true;map.clear();this.syncRangeLighting();
-      this.bots.forEach(bot=>{bot.alive=false;bot.group.visible=false;});
-      this.player.copy(map.spawn);this.camera.position.set(map.spawn.x,1.64,map.spawn.z);
-      $('#game-ui').classList.add('practice-range');$('#room-status').classList.remove('hidden');$('#room-status').textContent=map.status;
-      $('#network-state').textContent='EXPERIMENTAL SOLO';this.toast('TEST MAP · WASD MOVE · SHOOT THE ORANGE TARGETS · ESC MENU');
-    }catch(error){console.error(error);this.toast('TEST MAP LOAD FAILED · TRY AGAIN');}
+      this.startMatch(!multiplayer,id,map);
+    }catch(error){console.error(error);this.toast('MAP LOAD FAILED · TRY AGAIN');}
     finally{button.disabled=false;button.textContent=label;}
   }
 
@@ -569,10 +578,11 @@ class FrostlineGame {
     finally {button.disabled=false;button.textContent='SHOOTING RANGE ↗';}
   }
 
-  private startMatch(training: boolean) {
+  private startMatch(training: boolean,map: MapId="depot",environment?:ExperimentalMap) {
     if (!this.assetsReady) { this.toast("WAIT FOR ASSET LOADING"); return; }
     if(this.kit&&!this.kit.ready(this.selectedSecondary)){this.toast('WAIT FOR TT-33 LOADING');return;}
     this.rangeActive=false;this.syncRangeLighting();$("#game-ui").classList.remove("practice-range");
+    this.activeMapId=map;this.combatEnvironment=environment;this.buildRadar();
     this.matchEpoch++;
     this.reloadTimer=0;this.fireTimer=0;this.cameraBaseY=1.64;this.verticalVelocity=0;this.grounded=true;
     this.keys.clear();this.fireHeld=false;this.ads=false;
@@ -592,16 +602,18 @@ class FrostlineGame {
     this.health = 100;
     this.armor = 50;
     this.clockLeft = 480;
-    this.player.set(0, 0, 29);
-    this.camera.position.set(0, this.cameraBaseY, 29);
-    this.yaw = 0;
+    const initial=map==='depot'?[0,29]:MAPS[map].spawns[0];
+    this.player.set(initial[0],0,initial[1]);
+    this.camera.position.set(this.player.x,this.cameraBaseY,this.player.z);
+    this.yaw = map==="depot"?0:Math.atan2(this.player.x,this.player.z);
     this.pitch = 0;
-    this.camera.rotation.set(0, 0, 0, "YXZ");
+    this.camera.rotation.set(0,this.yaw,0,"YXZ");
     this.bots.forEach((bot, index) => {
+      this.worldScene().add(bot.group);bot.path=[];bot.replan=0;
       bot.alive = training;
       bot.hp = 100;
       bot.cooldown = randomBetween(4.2, 5.4);
-      const starts: [number,number][] = SPAWNS.map((point,index)=>index===4?[-10,25]:point);
+      const starts: [number,number][] = map==='depot'?SPAWNS.map((point,index)=>index===4?[-10,25]:point):MAPS[map].spawns.slice(1);
       bot.position.set(starts[index][0], 0, starts[index][1]);
       bot.group.visible = training;
       bot.group.position.copy(bot.position);
@@ -624,35 +636,33 @@ class FrostlineGame {
     this.playTone(520, 0.12, "sine", 0.045);
     if (!training) {
       const operatorName = $(".operator-tag b").textContent || "ARCTIC-01";
-      this.network.connect(operatorName, ($("#room-code") as HTMLInputElement).value,this.selectedPrimary,this.selectedSecondary);
+      this.network.connect(operatorName, ($("#room-code") as HTMLInputElement).value,this.selectedPrimary,this.selectedSecondary,this.activeMapId);
     } else {
       this.network.disconnect();
       this.setNetworkStatus(false);
     }
     this.captureMouse();
-    this.toast(training ? "INSTANT PLAY / SIX HOSTILES" : "CONNECTING TO MULTIPLAYER ROOM");
+    this.toast(training ? `${mapName(this.activeMapId)} / SIX HOSTILES` : `CONNECTING TO ${mapName(this.activeMapId)}`);
     this.paintLeaderboard();
     this.lastFrame=performance.now();
   }
 
   private captureMouse() {
-    this.dragLook=false;
-    const fallback=()=>{
-      if(this.mode!=="playing")return;
-      this.dragLook=true;
-      $("#pause-screen").classList.add("hidden");
-      this.toast("MOUSE CAPTURE UNAVAILABLE / HOLD A MOUSE BUTTON AND DRAG TO LOOK · WASD TO MOVE");
-    };
+    if(this.mode!=='playing')return;
+    if(document.pointerLockElement===this.canvas)return;
+    $('#capture-gate').classList.remove('hidden');
+    const failed=()=>{if(this.mode==='playing'){this.fireHeld=false;$('#capture-gate').classList.remove('hidden');}};
     try {
-      if(!this.canvas.requestPointerLock){fallback();return;}
-      const request=this.canvas.requestPointerLock();
-      request?.catch(fallback);
-    } catch { fallback(); }
+      if(!this.canvas.requestPointerLock){this.toast('MOUSE CAPTURE REQUIRES A DESKTOP BROWSER');failed();return;}
+      this.canvas.requestPointerLock()?.catch(failed);
+    }catch{failed();}
   }
 
   private pause() {
     if (this.mode !== "playing") return;
     this.mode = "paused";
+    $("#capture-gate").classList.add("hidden");
+    document.body.classList.remove("fps-captured");
     this.fireHeld = false;this.keys.clear();this.ads=false;
     document.exitPointerLock?.();
     $("#pause-screen").classList.remove("hidden");
@@ -667,19 +677,22 @@ class FrostlineGame {
 
   private returnToLobby() {
     this.mode = "lobby";
+    $("#capture-gate").classList.add("hidden");document.body.classList.remove("fps-captured");
     this.rangeActive=false;this.syncRangeLighting();$("#game-ui").classList.remove("practice-range");
     this.matchEpoch++;if(this.resultTimer)clearTimeout(this.resultTimer);
     $("#results").classList.add("hidden");
     this.fireHeld = false;this.keys.clear();
     this.network.disconnect();
     this.setNetworkStatus(false);
-    this.remotes.forEach((remote) => this.scene.remove(remote.group));
+    this.remotes.forEach((remote) => remote.group.removeFromParent());
     this.remotes.clear();
     document.exitPointerLock?.();
     $("#game-ui").classList.remove("active");
     $("#lobby").classList.remove("hidden");
     $("#topbar").classList.remove("hidden");
     $("#pause-screen").classList.add("hidden");
+    this.bots.forEach(bot=>{bot.group.visible=false;this.scene.add(bot.group);});
+    this.activeMapId="depot";this.combatEnvironment=undefined;this.buildRadar();
   }
 
   private reload() {
@@ -702,7 +715,7 @@ class FrostlineGame {
   }
 
   private shoot() {
-    if ((!this.training && !this.network.connected) || this.mode !== "playing" || this.reloadTimer > 0 || this.fireTimer > 0 || this.matchOver) return;
+    if (document.pointerLockElement!==this.canvas || (!this.training && !this.network.connected) || this.mode !== "playing" || this.reloadTimer > 0 || this.fireTimer > 0 || this.matchOver) return;
     const spec=this.currentWeapon(),ammo=this.currentAmmo();
     if (ammo.clip <= 0) {
       this.reload();
@@ -748,7 +761,7 @@ class FrostlineGame {
       $('#room-status').textContent=this.range.status;this.refreshHUD();return;
     }
     const damageByBot=new Map<Bot,{damage:number;headshot:boolean}>();
-    const targets: THREE.Object3D[] = this.solids.slice();
+    const targets: THREE.Object3D[] = this.combatSolids().slice();
     this.bots.forEach((bot) => { if (bot.alive) targets.push(...bot.parts); });
     const distances:number[]=[];
     directions.forEach((ray,index)=>{
@@ -787,17 +800,10 @@ class FrostlineGame {
   }
 
   private respawnBot(bot: Bot) {
-    if (this.mode === "lobby" || !this.training) return;
-    const angle = randomBetween(0, Math.PI * 2);
-    const distance = randomBetween(15, 29);
-    let x=Math.sin(angle)*distance,z=Math.cos(angle)*distance;
-    if(blocked(x,z)){const spawn=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];[x,z]=spawn;}
-    bot.position.set(x,0,z);
-    bot.hp = 100;
-    bot.alive = true;
-    bot.cooldown = randomBetween(1.2, 2.5);
-    bot.group.position.copy(bot.position);
-    bot.group.visible = true;
+    if(this.mode==='lobby'||!this.training||this.rangeActive)return;
+    const spawn=chooseSpawn(this.activeMapId,[this.player.toArray(),...this.bots.filter(b=>b!==bot&&b.alive).map(b=>b.position.toArray())]);
+    bot.position.set(spawn[0],0,spawn[1]);bot.hp=100;bot.alive=true;bot.cooldown=2;bot.path=[];bot.replan=0;
+    bot.group.position.copy(bot.position);bot.group.visible=true;
   }
 
   private updateBots(delta: number) {
@@ -812,9 +818,18 @@ class FrostlineGame {
       bot.phase += delta * (1.2 + index * 0.04);
       const side = new THREE.Vector3(-toward.z, 0, toward.x).multiplyScalar(Math.sin(bot.phase) * bot.strafe * 0.45);
       const move = new THREE.Vector3();
-      if (distance > 13) move.add(toward);
+      bot.replan=(bot.replan??0)-delta;
+      if(this.activeMapId!=='depot'&&bot.replan<=0){bot.path=findPath([bot.position.x,bot.position.z],[this.player.x,this.player.z],this.activeMapId);bot.replan=1.5+index*.12;}
+      const hasShot=wallDistance([bot.position.x,1.5,bot.position.z],[toward.x,0,toward.z],distance,this.activeMapId)>=distance-.2;
+      if(this.activeMapId!=='depot'&&bot.path?.length&&(!hasShot||distance>13)){
+        const next=bot.path[0],offset=new THREE.Vector3(next[0]-bot.position.x,0,next[1]-bot.position.z);
+        if(offset.length()<.25)bot.path.shift();else move.add(offset.normalize());
+      }else if (distance > 13) move.add(toward);
       else if (distance < 7) move.sub(toward).multiplyScalar(0.6);
-      move.add(side).normalize().multiplyScalar(delta * 2.45);
+      if(this.activeMapId==="depot"||hasShot&&distance<=13)move.add(side);
+      // Keep combatants separated instead of piling into the player or each other.
+      if(this.activeMapId!=="depot")for(const other of this.bots){if(other===bot||!other.alive)continue;const separation=bot.position.clone().sub(other.position);const gap=separation.length();if(gap>.001&&gap<1.2)move.add(separation.multiplyScalar((1.2-gap)/gap));}
+      move.normalize().multiplyScalar(delta * 2.45);
       const previous=bot.position.clone();
       const next = bot.position.clone().add(move);
       if (this.isWalkable(next.x, next.z, 0.48)) bot.position.copy(next);
@@ -834,7 +849,7 @@ class FrostlineGame {
         const target = playerCenter.clone().add(new THREE.Vector3(0, 1.25, 0));
         const ray = target.sub(start).normalize();
         this.tempRay.set(start, ray);
-        const obstacle = this.tempRay.intersectObjects(this.solids, false)[0];
+        const obstacle = this.tempRay.intersectObjects(this.combatSolids(), false)[0];
         if (obstacle && obstacle.distance < distance - 1.2) return;
         if (Math.random() < chance) this.damagePlayer(10);
         this.addTracer(start, ray, Math.min(28, distance), 0x8bc6ca, 0.11);
@@ -856,8 +871,9 @@ class FrostlineGame {
       this.health = 100;this.armor=50;this.currentAmmo().clip=this.currentWeapon().magazine;
       this.reloadTimer = 0;
       this.kit?.finishReload();
-      const spawn=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];this.player.set(spawn[0],0,spawn[1]);
+      const spawn=chooseSpawn(this.activeMapId,this.bots.filter(b=>b.alive).map(b=>b.position.toArray()));this.player.set(spawn[0],0,spawn[1]);
       this.camera.position.set(this.player.x, this.cameraBaseY, this.player.z);
+      if(this.activeMapId!=="depot")this.yaw=Math.atan2(this.player.x,this.player.z);
       this.spawnFeed("ROGUE", "YOU", "DOWNED");
       this.showMidMessage("REDEPLOYING");
     }
@@ -923,16 +939,18 @@ class FrostlineGame {
     }
   }
 
-  private isWalkable(x: number, z: number, radius: number) { return this.rangeActive&&this.range ? !this.range.blocked(x,z,radius) : !blocked(x,z,radius); }
+  private worldScene(){return this.rangeActive&&this.range?this.range.scene:this.combatEnvironment?.scene??this.scene;}
+  private combatSolids(){return this.combatEnvironment?.solids??this.solids;}
+  private isWalkable(x: number, z: number, radius: number) { return this.rangeActive&&this.range ? !this.range.blocked(x,z,radius) : !blocked(x,z,radius,this.activeMapId); }
 
   private addTracer(origin: THREE.Vector3, direction: THREE.Vector3, distance: number, color: number, opacity = 0.86) {
     const end = origin.clone().addScaledVector(direction, distance);
     const geometry = new THREE.BufferGeometry().setFromPoints([origin, end]);
     const material = new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
     const line = new THREE.Line(geometry, material);
-    this.scene.add(line);
+    const world=this.worldScene();world.add(line);
     window.setTimeout(() => {
-      this.scene.remove(line);
+      world.remove(line);
       geometry.dispose();
       material.dispose();
     }, 95);
@@ -942,6 +960,7 @@ class FrostlineGame {
     if(this.training || this.mode === "lobby")return;
     if(packet.type === "welcome"){
       const spawn=packet.spawn as number[];if(spawn)this.player.set(spawn[0],spawn[1],spawn[2]);
+      if(this.activeMapId!=="depot")this.yaw=Math.atan2(this.player.x,this.player.z);
       this.clockLeft=Math.max(0,(Number(packet.ends)-Date.now())/1000);
       ($("#room-code") as HTMLInputElement).value=String(packet.room);
       this.toast("ROOM " + String(packet.room) + " / SHARE THIS ROOM CODE");
@@ -949,7 +968,7 @@ class FrostlineGame {
     if((packet.type === "welcome" || packet.type === "players") && Array.isArray(packet.players)){
       this.updateRemotes(packet.players as Packet[]);
       const count=packet.players.length;
-      $("#room-status").textContent=`ROOM ${($("#room-code") as HTMLInputElement).value} · ${count}/8 PLAYERS · ${count===1?"WAITING FOR FRIENDS — SHARE THIS CODE":"LIVE MULTIPLAYER"}`;
+      $("#room-status").textContent=`${mapName(this.activeMapId)} · ROOM ${($("#room-code") as HTMLInputElement).value} · ${count}/8 PLAYERS · ${count===1?"WAITING FOR FRIENDS — SHARE THIS CODE":"LIVE MULTIPLAYER"}`;
       const self=(packet.players as Packet[]).find(p=>p.id===this.network.id);
       if(self){this.kills=Number(self.kills);this.deaths=Number(self.deaths);this.health=Number(self.hp);this.armor=Number(self.armor??50);this.refreshHUD();}
       if(packet.ends)this.clockLeft=Math.max(0,(Number(packet.ends)-Date.now())/1000);
@@ -978,13 +997,14 @@ class FrostlineGame {
     if(packet.type === "respawn"){
       const p=packet.position as number[];this.player.set(p[0],p[1],p[2]);this.health=100;this.armor=50;this.currentAmmo().clip=this.currentWeapon().magazine;this.reloadTimer=0;
       this.kit?.finishReload();
+      if(this.activeMapId!=="depot")this.yaw=Math.atan2(this.player.x,this.player.z);
       this.showMidMessage("REDEPLOYING");this.refreshHUD();
     }
     if(packet.type === "elimination")this.spawnFeed(String(packet.killer),String(packet.victim),"ELIMINATION");
     if(packet.type === "matchEnd"){this.toast("WINNER / "+String(packet.winner));this.finishMatch(false);}
     if(packet.type === "error"){this.returnToLobby();this.toast(String(packet.message));}
     if(packet.type === "left"){
-      const remote=this.remotes.get(String(packet.id));if(remote)this.scene.remove(remote.group);
+      const remote=this.remotes.get(String(packet.id));if(remote)remote.group.removeFromParent();
       this.remotes.delete(String(packet.id));this.paintLeaderboard();
     }
   }
@@ -1000,7 +1020,7 @@ class FrostlineGame {
       if (!remote) {
         const model = this.makeSoldier(String(packet.name || "PILOT"));
         this.soldierLibrary.attach(model.group);
-        this.scene.add(model.group);
+        this.worldScene().add(model.group);
         remote = { group: model.group, target: new THREE.Vector3(), yaw: 0, name: String(packet.name || "PILOT"), kills: 0, hp: 100 };
         this.remotes.set(id, remote);
       }
@@ -1015,7 +1035,7 @@ class FrostlineGame {
     });
     for (const [id, remote] of this.remotes) {
       if (!seen.has(id)) {
-        this.scene.remove(remote.group);
+        remote.group.removeFromParent();
         this.remotes.delete(id);
       }
     }
@@ -1195,7 +1215,7 @@ class FrostlineGame {
       }
       (this.particles.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
     }
-    if (this.mode === "playing" && !this.matchOver) {
+    if (this.mode === "playing" && !this.matchOver && document.pointerLockElement===this.canvas) {
       this.movePlayer(delta);
       if(!this.rangeActive)this.updateRadar(delta);
       if(!this.rangeActive)this.updateBots(delta);
@@ -1225,7 +1245,7 @@ class FrostlineGame {
       this.camera.position.set(23,14,28);this.camera.lookAt(0,1,0);
       this.renderer.render(this.scene,this.camera);
     }else{
-      this.renderer.render(this.rangeActive&&this.range ? this.range.scene : this.scene,this.camera);
+      this.renderer.render(this.worldScene(),this.camera);
       this.renderer.clearDepth();
       this.renderer.render(this.viewScene,this.viewCamera);
     }

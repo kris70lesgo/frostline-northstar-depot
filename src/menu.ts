@@ -8,7 +8,7 @@ export const menuMarkup = `
   <nav class="front-nav" aria-label="Main menu">
     <button class="front-nav-item active" data-menu-view="play" aria-current="page">${icon('Sys_Home')}<span>PLAY</span></button>
     <button class="front-nav-item" data-menu-view="arsenal">${icon('HudWeapons_AssaultRifle','HUD_Weapons')}<span>LOADOUT</span></button>
-    <button class="front-nav-item" data-menu-view="maps"><span>TEST MAPS</span></button>
+    <button class="front-nav-item" data-menu-view="maps"><span>MAPS</span></button>
     <button class="front-nav-item" data-open-menu="controls">${icon('Flat_Sys_Info')}<span>CONTROLS</span></button>
   </nav>
   <div class="front-header-tools"><span class="front-server"><i></i><span id="menu-server">READY TO PLAY</span></span>
@@ -56,11 +56,12 @@ export const menuMarkup = `
       </div>
     </section>
     <section class="front-experiments" id="experimental-maps" hidden>
-      <div class="front-arsenal-heading"><div><div class="front-kicker">SEPARATE FROM THE LIVE ARENA</div><h1>EXPERIMENTAL <em>MAPS.</em></h1><p>Early test layouts. Explore the assets, movement, collision and shooting.</p></div><button class="front-back" data-menu-view="play">← BACK TO PLAY</button></div>
+      <div class="front-arsenal-heading"><div><div class="front-kicker">CHOOSE YOUR BATTLEGROUND</div><h1>NEW <em>BATTLEFIELDS.</em></h1><p>Full free-for-all maps. Six bots or up to eight players, with routes to flank and room to fight.</p></div><button class="front-back" data-menu-view="play">← BACK TO PLAY</button></div>
+      <div class="combat-room-options"><label for="combat-room">MULTIPLAYER ROOM CODE</label><input id="combat-room" maxlength="12" value="PUBLIC" spellcheck="false"/><button id="combat-new-room">NEW ROOM ↗</button><span>Choose the same map and room code as your friends.</span></div>
       <div class="front-experiment-cards">
-        <article><div class="front-test-tag">OPT-IN TEST · 01</div><img src="/assets/experimental/scifi-preview.webp" alt="Modular sci-fi asset pack preview" loading="lazy"/><h2>SCI-FI BAY</h2><p>A modular station sandbox with metal platforms, walls, columns and cargo cover.</p><small>190 SOURCE MODELS · SOLO FREE ROAM · TARGET PRACTICE</small><button class="front-action front-confirm" data-experiment="scifi">ENTER SCI-FI TEST ↗</button></article>
-        <article><div class="front-test-tag">OPT-IN TEST · 02</div><div class="front-town-preview" aria-hidden="true">SLAVIC<br/>COURTYARD<span>MODULAR TOWN KIT</span></div><h2>SLAVIC COURTYARD</h2><p>An outdoor test square with town buildings, sheds, trees and prop cover.</p><small>225 SOURCE MODELS · SOLO FREE ROAM · TARGET PRACTICE</small><button class="front-action front-confirm" data-experiment="town">ENTER TOWN TEST ↗</button></article>
-      </div><p class="front-experiment-note">These are new assembled layouts, not the pack's promotional scenes. Northstar Depot remains the default for Instant Play and Multiplayer. Press Esc to return after exploring.</p>
+        <article><div class="front-test-tag">NEW MAP · SCI-FI</div><img src="/assets/experimental/scifi-preview.webp" alt="Sci-fi asset pack preview; match layout differs" loading="lazy"/><h2>ORBITAL STATION</h2><p>Reactor rooms, a covered service tunnel and an eastern cargo route. Cross through the center or flank around its walls.</p><small>56 × 56 METERS · THREE ROUTES · FREE-FOR-ALL</small><div class="combat-queue-buttons"><button class="front-action front-confirm" data-experiment="scifi" data-queue="bots">PLAY WITH BOTS</button><button class="front-action front-cancel" data-experiment="scifi" data-queue="multi">MULTIPLAYER ↗</button></div></article>
+        <article><div class="front-test-tag">NEW MAP · MEDIEVAL TOWN</div><div class="front-town-preview" aria-hidden="true">SLAVIC<br/>QUARTER<span>STREETS · COURTYARDS · MARKET PASSAGE</span></div><h2>SLAVIC QUARTER</h2><p>Wind between buildings, use the roofed market passage, and rotate through side streets and staggered courtyard cover.</p><small>56 × 56 METERS · MULTIPLE STREETS · FREE-FOR-ALL</small><div class="combat-queue-buttons"><button class="front-action front-confirm" data-experiment="town" data-queue="bots">PLAY WITH BOTS</button><button class="front-action front-cancel" data-experiment="town" data-queue="multi">MULTIPLAYER ↗</button></div></article>
+      </div><p class="front-experiment-note">New maps are available here for playtesting. Northstar Depot remains the default arena. Every match has separated spawns, 8 minutes and a 20-elimination goal. Escape pauses and releases your mouse.</p>
     </section>
     <footer class="front-footer"><span>FROSTLINE <i>/</i> NORTHSTAR DEPOT</span><span>KEYBOARD + MOUSE RECOMMENDED</span><span>FREE-FOR-ALL <i>•</i> WEB EDITION</span></footer>
   </div>
@@ -88,6 +89,7 @@ export function setupMenu() {
       if (item.dataset.menuView === view) item.setAttribute('aria-current','page'); else item.removeAttribute('aria-current');
     });
     lobby.scrollTop = 0;
+    if(view==='maps')(document.querySelector('#combat-room') as HTMLInputElement).value=(document.querySelector('#room-code') as HTMLInputElement).value;
   }));
   document.querySelectorAll<HTMLElement>('[data-open-menu]').forEach(button => button.addEventListener('click',() => {
     const controls = button.dataset.openMenu === 'controls';
@@ -103,6 +105,10 @@ export function setupMenu() {
     }
   });
   document.querySelector('#menu-audio-setting')!.addEventListener('click',() => (document.querySelector('#sound-toggle') as HTMLButtonElement).click());
+  const homeRoom=document.querySelector<HTMLInputElement>('#room-code')!,mapRoom=document.querySelector<HTMLInputElement>('#combat-room')!;
+  mapRoom.addEventListener('input',()=>{homeRoom.value=mapRoom.value;});
+  homeRoom.addEventListener('input',()=>{mapRoom.value=homeRoom.value;});
+  document.querySelector('#combat-new-room')!.addEventListener('click',()=>{(document.querySelector('#new-room') as HTMLButtonElement).click();mapRoom.value=homeRoom.value;});
   document.querySelector('#callsign')!.addEventListener('input',event => {
     const value = (event.target as HTMLInputElement).value;
     document.querySelector('.operator-tag b')!.textContent = value || 'ARCTIC-01';

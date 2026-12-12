@@ -125,28 +125,30 @@ Solo bot play and multiplayer continue to use Northstar Depot.
 decal limits, reset and lighting. `scripts/pack-range.py` extracts and optimizes
 the embedded Godot demo textures/reference images without executing the .exe.
 
-### Experimental maps (opt-in only)
+### New combat maps (opt-in)
 
-Open **Test Maps** in the home navigation, then explicitly choose **Sci-Fi Bay**
-or **Slavic Courtyard**. These are separate solo test layouts with free movement,
-weapons, simple collision and three orange shooting targets. **T** resets target
-stats, **L** changes lighting and **Esc** opens the pause/return menu. They do not
-replace Northstar Depot, enter matchmaking, or load their model assets during
-normal Instant Play / Multiplayer / Shooting Range sessions.
+Open **Maps** and choose **Orbital Station** or **Slavic Quarter**, then select
+**Play with Bots** or **Multiplayer**. Friends must use the same map and room code.
+Northstar Depot remains the default. Each new map supports six bots or eight
+networked players, with 8-minute rounds and a 20-elimination goal.
 
-Both original folders were copied intact to `source-assets/environments/scifi`
-and `source-assets/environments/town`. All 190 sci-fi models and 225 town models
-are installed in separate runtime catalogs under `public/assets/experimental/`.
-The first test layouts use selected pieces from those complete catalogs; not all
-415 models are loaded or placed at once. Sci-fi images are shared and resized to
-512/1024px, repeated model instances share geometry/materials, and each map loads
-only when explicitly opened. The sci-fi card image is the pack's promotional
-preview, not a screenshot of the assembled sandbox.
+Orbital Station has connected reactor passages, a roofed service tunnel and
+staggered cargo cover. Slavic Quarter has winding exterior streets between
+buildings, a roofed market passage and courtyard cover. Both use a flat playable
+floor and solid building exteriors; building interiors are not navigable.
+Shared placement dimensions drive visual scale, client movement, bot navigation,
+server movement and bullet blocking. Respawns favor distant, occluded locations.
 
-These modular packs do not include an assembled scene. Sci-Fi Bay is a station
-courtyard; Slavic Courtyard is an outdoor building/prop layout. Building interiors,
-steps and door collision are provisional; initial movement uses a flat floor and
-conservative exterior bounds. The prototypes await user visual/play testing.
+During a match, pointer lock hides the cursor and mouse movement turns the camera.
+Escape releases it and opens pause. If asynchronous loading consumes browser user
+activation, **Click to Play** requests capture from a fresh click. There is no drag
+look fallback. Multiplayer continues while a player is paused.
+
+Both complete source packs remain in `source-assets/environments/`. Runtime
+catalogs contain 190 sci-fi and 225 town models. Maps load selected pieces only
+when opened. Repeated pieces are instanced; materials remain scoped to their
+source models because names are not unique across assets. The sci-fi card uses
+the pack promotional preview rather than a gameplay screenshot.
 
 Rebuild asset catalogs with:
 

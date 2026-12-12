@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
-import {experimentalLayout,ExperimentalMap} from '../src/experimental';
+import {combatLayout} from '../src/combat-layout';
+import {ExperimentalMap} from '../src/experimental';
+import {MAPS,blocked,findPath,chooseSpawn,wallDistance} from '../src/map';
 for(const id of ['scifi','town'] as const){
- const root=`public/assets/experimental/${id}`;
- const catalog=JSON.parse(fs.readFileSync(`${root}/catalog.json`,'utf8'));
- assert.equal(catalog.length,id==='scifi'?190:225);
+ const catalog=JSON.parse(fs.readFileSync(`public/assets/experimental/${id}/catalog.json`,'utf8'));
  const index=new Map<string,any>(catalog.map((a:any)=>[a.name,a]));
  for(const a of catalog){
   const file='public'+a.url;assert.ok(fs.existsSync(file),file);
@@ -15,22 +15,25 @@ for(const id of ['scifi','town'] as const){
    for(const ref of [...(d.buffers??[]),...(d.images??[])])assert.ok(fs.existsSync(path.join(path.dirname(file),decodeURIComponent(ref.uri))),`${file} -> ${ref.uri}`);
   }
  }
- const map=new ExperimentalMap(id);
- for(const p of experimentalLayout(id)){
-  const a=index.get(p.asset);assert.ok(a,`Layout asset exists: ${p.asset}`);
-  if(p.solid===false)continue;
-  let box=new THREE.Box3(new THREE.Vector3(...a.min),new THREE.Vector3(...a.max));
-  box.applyMatrix4(new THREE.Matrix4().makeRotationY(p.yaw??0));
-  const size=box.getSize(new THREE.Vector3());const scale=p.span/Math.max(size.x,size.z);
-  box=new THREE.Box3(new THREE.Vector3(p.x-size.x*scale/2,p.y??0,p.z-size.z*scale/2),new THREE.Vector3(p.x+size.x*scale/2,(p.y??0)+size.y*scale,p.z+size.z*scale/2));map.collision.push(box);
+ for(const p of combatLayout(id))assert.ok(index.has(p.asset),p.asset);
+ const config=MAPS[id],map=new ExperimentalMap(id);map.scene.updateMatrixWorld(true);
+ assert.equal(map.solids.length,config.cover.length);
+ for(const spawn of config.spawns){
+  assert.equal(blocked(...spawn,.5,id),false,'Clear spawn');
+  assert.ok(findPath(spawn,[0,0],id).length,'Every spawn can reach the central combat area');
+  for(const target of config.spawns)if(target!==spawn)assert.ok(findPath(spawn,target,id).length,'Spawns share a connected arena');
  }
- assert.equal(map.blocked(map.spawn.x,map.spawn.z),false,'Safe spawn');
- assert.equal(map.blocked(map.limit+1,0),true,'World bounds');
- // Central traversal lane stays open from spawn to the target row.
- for(let z=0;z<=12;z+=.5)assert.equal(map.blocked(0,z),false,`Clear central route ${z}`);
- map.scene.updateMatrixWorld(true);
- const ray=new THREE.Raycaster(new THREE.Vector3(0,1.5,12),new THREE.Vector3(0,0,-1));
- assert.equal(map.fire(ray,65),true);assert.equal(map.hits,1);map.clear();assert.equal(map.shots,0);
- map.toggleLight();assert.equal(map.dark,true);map.toggleLight();assert.equal(map.dark,false);
- console.log(`PASS ${id}: ${catalog.length} installed assets, file dependencies, layout, spawn, route, targets, reset, lights`);
+ // Reachable flank passages and center, not a single shooting lane.
+ for(const zone of id==='scifi'?[[-22,0],[22,0],[0,0]]:[[-21,13],[0,0],[20,20]])assert.ok(findPath(config.spawns[0],zone,id).length,`Reachable zone ${zone}`);
+ assert.ok(blocked(config.size+1,0,.4,id),'Map bounds');
+ const spawn=chooseSpawn(id,[[...config.spawns[0].slice(0,1),0,config.spawns[0][1]]]);
+ assert.ok(Math.hypot(spawn[0]-config.spawns[0][0],spawn[1]-config.spawns[0][1])>20,'Respawn away from enemy');
+ const c=config.cover.find(c=>id==='scifi'?c.x===9&&c.z===0:c.x===-10&&c.z===-9)!;
+ const origin=[c.x-c.w/2-2,1.64,c.z];
+ assert.ok(Math.abs(wallDistance(origin,[1,0,0],8,id)-2)<.001,'Server cover blocks shots');
+ const ray=new THREE.Raycaster(new THREE.Vector3(...origin),new THREE.Vector3(1,0,0));
+ assert.ok(Math.abs(ray.intersectObjects(map.solids)[0].distance-2)<.001,'Client and server collision agree');
+ console.log(`PASS ${id}: ${catalog.length} assets, dependencies, connected spawns, center/flanks, cover, safe respawn`);
 }
+assert.equal(blocked(-22.5,0,.5,'scifi'),false,'Walk under service tunnel roof');
+assert.ok(wallDistance([-22.5,1.64,0],[0,1,0],10,'scifi')<2,'Tunnel roof blocks upward shots');

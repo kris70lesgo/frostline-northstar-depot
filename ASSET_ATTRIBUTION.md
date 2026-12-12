@@ -70,5 +70,5 @@ user. No license/readme was included in that folder. The complete source copy is
 retained at `source-assets/environments/town`, and the files are installed in the
 separate town runtime catalog. No authorship claim is made for either pack.
 
-Both experimental scenes are original test arrangements of supplied pieces,
+Both new combat maps are original arrangements of supplied pieces,
 not recreations of promotional screenshots or changes to the default arena.
