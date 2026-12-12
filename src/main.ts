@@ -292,7 +292,7 @@ class FrostlineGame {
   private renderWeaponOptions() {
     const slot=this.activeSlot;
     const specs=WEAPON_LIST.filter(item=>item.slot===slot);
-    const weaponIcon = (spec: WeaponSpec) => menuIcon(spec.id === "shotgun" ? "HudWeapons_Shotgun" : spec.slot === "secondary" ? "HudWeapons_Revolver" : "HudWeapons_AssaultRifle", "HUD_Weapons");
+    const weaponIcon = (spec: WeaponSpec) => menuIcon(spec.slot === "secondary" ? "HudWeapons_Revolver" : "HudWeapons_AssaultRifle", "HUD_Weapons");
     const selected=slot==="primary"?this.selectedPrimary:this.selectedSecondary;
     $("#weapon-options").innerHTML=specs.map((item,index)=>`<button class="weapon-option${item.id===selected?" selected":""}" data-weapon="${item.id}" aria-pressed="${item.id===selected}"><span class="weapon-option-index">${String(index+1).padStart(2,"0")}</span><img class="front-weapon-icon" src="${weaponIcon(item)}" alt="" /><b>${item.name}</b><small>${item.family}</small><i>${item.magazine} / ${item.automatic?"AUTO":"SEMI"}</i></button>`).join("");
     const active=this.currentWeapon();

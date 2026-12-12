@@ -59,27 +59,15 @@ The Unreal source and intermediate UE Viewer exports are stored locally under `s
 python3 scripts/pack-m8-assets.py "source-assets/M8 web export" "source-assets/M8s Stylized Shooter Kit (Full)/Content" public/assets/m8
 ```
 
-### Expanded arsenal
+### Original M8 arsenal
 
-Select a primary and a sidearm in the ready room, then use **1 / 2** to switch
-in a match. The original M8 rifle and pistol remain available. The PSX kit adds
-AK, assault rifle, MP submachine gun, shotgun, pistol and revolver. Each has its
-own damage, range, fire cadence, magazine, recoil and reload duration. The
-shotgun uses eight spread pellets with server-side validation. Reserve ammo is
-unlimited, with finite magazines and reloads.
+The loadout uses the original M8 rifle and M8 pistol. Use **1 / 2** to switch
+between them in a match. Both keep their original hand and weapon animations,
+recoil, muzzle flashes, sounds and reloads. Reserve ammo is unlimited, with
+finite magazines. The six added PSX firearms and their runtime assets have been
+removed from the game.
 
-New static guns use adapted M8 hand grips, muzzle flashes, muzzle lighting,
-tracers and the existing firing/reload audio. Their reload is a lowered gesture;
-the source kit has no reload animations. Multiplayer players see the selected
-gun and its muzzle flash. The smoke grenade model is not a playable weapon.
-
-To repack the user-supplied FBX assets:
-
-```sh
-npx tsx scripts/pack-psx-assets.ts 'source-assets/psx-firearms'
-```
-
-To check all eight weapons against the authoritative relay:
+To check the original weapons against the authoritative relay:
 
 ```sh
 npx tsx scripts/check-arsenal.ts

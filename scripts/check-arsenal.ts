@@ -24,6 +24,8 @@ async function connect(room:string,primary:string,secondary:string) {
 }
 try {
   assert.equal(isWeaponId('__proto__'),false);assert.equal(isWeaponId('missing'),false);
+  for (const id of ['ak','assault','smg','shotgun','psxPistol','revolver']) assert.equal(isWeaponId(id),false,`${id} removed`);
+  assert.deepEqual(WEAPON_LIST.map(w=>w.id),['rifle','pistol']);
   for(const spec of WEAPON_LIST) {
     const room = `G${Date.now().toString(36)}`;
     const primary = spec.slot==='primary'?spec.id:'rifle';
@@ -44,8 +46,7 @@ try {
     await wait(spec.reload*1000+100);fire();await until(()=>observer.packets.filter(p=>p.type==='shot').length===2,`${spec.id} shot after reload`);
     assert.equal(observer.packets.filter(p=>p.type==='shot').length,2,`${spec.id} fires after reload`);
     // A weapon outside the chosen loadout must never be accepted.
-    const other = WEAPON_LIST.find(w=>w.id!==primary&&w.id!==secondary)!;
-    shooter.ws.send(JSON.stringify({type:'switch',weapon:other.id}));
+    shooter.ws.send(JSON.stringify({type:'switch',weapon:'ak'}));
     await wait(100);
     assert.equal(observer.packets.filter(p=>p.type==='players').at(-1).players.find((p:any)=>p.id===shooter.packets[0].id).weapon,spec.id);
     shooter.ws.close();observer.ws.close();

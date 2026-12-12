@@ -19,7 +19,7 @@ of the sample background. The sample background is menu artwork, not the arena.
 - Charcoal panels, cream dialogs and the kit's yellow confirm buttons.
 - Play: solo and multiplayer cards, callsign, room generation/join, actual tactical
   map, loadout summary and status.
-- Loadout: primary/sidearm tabs, all eight current weapons, selected stats and a
+- Loadout: primary/sidearm tabs, the original M8 rifle and pistol, selected stats and a
   return-to-play action.
 - Controls and settings: native modal dialogs with keyboard dismissal/focus and
   the existing graphics/audio controls.
