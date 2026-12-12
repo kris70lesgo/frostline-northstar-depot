@@ -84,3 +84,15 @@ To check all eight weapons against the authoritative relay:
 ```sh
 npx tsx scripts/check-arsenal.ts
 ```
+
+### Stylized menus
+
+The ready room, loadout, settings/controls dialogs, pause and results menus use
+the supplied Stylized FPS UI Lite Resources. `src/menu.ts` owns menu markup and
+navigation; `src/menu.css` scopes its appearance to menu containers. Gameplay,
+weapons and the existing in-game HUD are unchanged by this UI refresh.
+
+The Unreal project and complete PNG resource pack are retained locally at
+`source-assets/ui/`. Only the runtime menu assets are shipped under
+`public/assets/ui/stylized/`. The city background is the kit's sample menu artwork;
+the tactical overview shows the actual playable Northstar Depot layout.

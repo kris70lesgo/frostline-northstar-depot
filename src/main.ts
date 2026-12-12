@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import "./style.css";
 import "./hud.css";
+import "./menu.css";
+import { menuMarkup, menuIcon, setupMenu } from "./menu";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { loadArena } from "./assets";
 import { M8ViewModel } from "./m8";
@@ -37,32 +39,7 @@ if (!root) throw new Error("Game root is missing");
 root.innerHTML = [
   '<canvas id="arena-canvas" aria-label="Northstar Depot first-person game view"></canvas>',
   '<div class="grain"></div>',
-  '<header class="topbar" id="topbar">',
-  '  <a class="brand" href="#" aria-label="Frostline home"><span class="brand-mark">F</span><span class="brand-copy"><strong>FROSTLINE</strong><small>FIELD SYSTEMS / 01</small></span></a>',
-  '  <nav class="nav-links"><a class="nav-link active" href="#play">PLAY</a><a class="nav-link" href="#brief">MAPS</a><a class="nav-link" href="#loadout">COLLECTION</a><a class="nav-link" href="#loadout">ARSENAL</a></nav>',
-  '  <div class="topbar-right"><span class="status-dot"></span><span class="server-label" id="menu-server">READY / LOCAL SERVER</span><button class="icon-button" id="sound-toggle" aria-label="Toggle sound">◖))</button><span class="operator-tag"><span class="operator-avatar">A</span><span><b>ARCTIC-01</b><small>RECRUIT</small></span></span></div>',
-  '</header>',
-  '<main class="lobby" id="lobby">',
-  '  <section class="hero-panel" id="play">',
-  '    <div class="eyebrow"><span class="eyebrow-line"></span> FROSTLINE <span class="eyebrow-sep">/</span> TACTICAL FPS</div>',
-  '    <h1>PLAY</h1>',
-  '    <p class="hero-copy">Choose your queue.<br />Lock in and fight for control.</p>',
-  '    <div class="hero-meta"><div><small>SELECTED MODE</small><b><span class="opposition-icon">●</span> FREE-FOR-ALL</b></div><div><small>MAP</small><b>NORTHSTAR DEPOT</b></div></div>',
-  '    <div class="hero-actions"><button class="button button-primary" id="deploy-button"><span class="button-icon">▶</span><span>PLAY INSTANTLY</span><span class="button-key">ENTER</span></button><button class="button button-secondary" id="training-button">MULTIPLAYER <span>↗</span></button></div>',
-  '    <p class="room-help">Multiplayer: enter the same room code as your friends, then click Multiplayer. The first player creates the room automatically.</p><button class="room-generate" id="new-room">NEW ROOM CODE</button>',
-  '    <div class="session-options"><label>CALLSIGN<input id="callsign" maxlength="16" value="ARCTIC-01" /></label><label>ROOM CODE<input id="room-code" maxlength="12" value="PUBLIC" /></label><label>GRAPHICS<select id="quality"><option value="auto">AUTO</option><option value="high">HIGH</option><option value="low">LOW</option></select></label></div>',
-  '    <div class="asset-progress" id="asset-progress">PREPARING ASSETS…</div>',
-  '    <div class="hero-note"><span class="note-marker">i</span> BEST EXPERIENCED WITH HEADPHONES &amp; A MOUSE</div>',
-  '  </section>',
-  '  <aside class="match-card" id="brief">',
-  '    <div class="card-topline"><span>MAP SELECT</span><span class="report-stamp">FREE-FOR-ALL</span></div>',
-  '    <div class="map-preview"><svg class="briefing-map-svg" viewBox="-32 -32 64 64" preserveAspectRatio="none" aria-label="Northstar Depot overhead map"><rect x="-31.5" y="-31.5" width="63" height="63" class="briefing-map-boundary"/><g class="briefing-map-grid"><path d="M-16-32V32M0-32V32M16-32V32M-32-16H32M-32 0H32M-32 16H32"/></g><g id="briefing-cover"></g><text x="-28" y="-26" class="briefing-region">NORTH WALK</text><text x="-3" y="-1" class="briefing-center">DEPOT</text><text x="-28" y="29" class="briefing-region">SOUTH YARD</text><circle cx="0" cy="27" r="1.5" class="briefing-spawn"/></svg><div class="map-coord">64°08′N<br />21°56′W</div><div class="map-bottom">SECTOR 04 <span>● LIVE FEED</span></div></div>',
-  '    <div class="brief-body"><div class="brief-title-row"><div><small>DEPLOY TO</small><h2>NORTHSTAR DEPOT</h2></div><span class="objective-badge">01</span></div><p>A compact close-quarters arena built around a central depot, long sightlines, and covered rotations.</p><div class="brief-stats"><div><small>PLAYERS</small><b>UP TO 8</b></div><div><small>ROUND</small><b>08:00</b></div><div><small>VICTORY</small><b>20 ELIMS</b></div></div></div>',
-  '    <div class="card-footer"><span>PATCH 01.12.26</span><span>BUILD 0.1.7</span><span class="latency"><i></i> WEBGL 2</span></div>',
-  '  </aside>',
-  '  <section class="lower-strip" id="loadout"><div class="loadout-heading"><span class="section-index">01</span><div><small>ARSENAL</small><h3>YOUR LOADOUT</h3><small class="loadout-help">1 / 2 TO SWAP IN MATCH</small></div></div><div class="arsenal-tabs"><button class="arsenal-tab active" data-slot="primary">PRIMARY</button><button class="arsenal-tab" data-slot="secondary">SIDEARM</button></div><div class="weapon-options" id="weapon-options"></div><div class="weapon-detail" id="weapon-detail"><small>EQUIPPED</small><b>M8 RIFLE</b><span>30 ROUND MAG · FULL AUTO</span></div></section>',
-  '  <footer class="lobby-footer"><span>FROSTLINE FIELD SYSTEMS</span><span>BUILT FOR THE COLD FRONT <i>✳</i></span><span>© 2026 NORTHSTAR LABS</span></footer>',
-  '</main>',
+  menuMarkup,
   '<section class="game-ui" id="game-ui" aria-live="polite">',
   '  <div class="room-status hidden" id="room-status" aria-live="polite">CONNECTING…</div>',
   '  <div class="match-top"><div class="match-objective"><span class="objective-icon">✳</span><span><small>NORTHSTAR / DEPOT</small><b>FREE-FOR-ALL</b></span></div><div class="score-plate"><div class="top-operators you"><b>AR</b><small>YOU</small></div><div class="score-stat"><small>ELIMS</small><b id="score-value">00</b></div><span class="score-divider">—</span><div class="match-score-clock"><b class="match-clock" id="match-clock">08:00</b><small>ROUND TIME</small></div><span class="score-divider">—</span><div class="score-stat"><small>TO WIN</small><b>20</b></div><div class="top-operators foes"><div><i>R</i><i>R</i><i>R</i><i>R</i><i>R</i><i>R</i></div><small>HOSTILES</small></div></div><div class="match-right"><span class="live-label"><i></i><b id="network-state">TRAINING</b></span><span class="fps-readout" id="fps-readout">60 FPS</span></div></div>',
@@ -75,9 +52,9 @@ root.innerHTML = [
   '  <div class="game-bottom"><div class="vitals-panel"><div class="vital armor-vital"><span class="vital-icon">⬡</span><div><small>ARMOR</small><div class="health-row"><b id="armor-value">50</b><span> / 100</span></div><div class="health-track armor-track"><i id="armor-bar"></i></div></div></div><div class="vital health-vital"><span class="vital-icon">✚</span><div><small>HEALTH</small><div class="health-row"><b id="health-value">100</b><span> / 100</span></div><div class="health-track"><i id="health-bar"></i></div></div></div></div><div class="weapon-center"><div class="weapon-slots"><div class="weapon-slot active" id="hud-primary-slot" role="img" aria-label="Jett Cloudburst ability icon"><kbd>C</kbd><span>PRIMARY</span><b id="hud-primary-name">M8 RIFLE</b></div><div class="weapon-slot" id="hud-secondary-slot" role="img" aria-label="Jett Updraft ability icon"><kbd>Q</kbd><span>SIDEARM</span><b id="hud-secondary-name">PISTOL</b></div><div class="action-slot" role="img" aria-label="Jett Tailwind ability icon"><kbd>E</kbd><b>↻</b><small>RELOAD</small></div><div class="action-slot" role="img" aria-label="Jett Blade Storm ability icon"><kbd>X</kbd><b>⊙</b><small>AIM</small><span class="hud-charges hud-charge-meter"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div></div><div class="control-hint"><span>W A S D</span> MOVE <i>·</i> <span>SHIFT</span> SPRINT <i>·</i> <span>SPACE</span> JUMP <i>·</i> <span>R</span> RELOAD</div></div><div class="ammo-panel"><div class="ammo-weapon"><small id="weapon-hud-name">M8 RIFLE ／ FULL AUTO</small><div><b id="ammo-value">30</b><span class="ammo-separator">/</span><span id="reserve-value">∞</span></div><small class="ammo-footnote">LOADED <span>·</span> RESERVE ∞</small></div><div class="ammo-icon">▰</div></div></div>',
   '  <div class="scoreboard" id="scoreboard"><div class="scoreboard-head"><span>FIELD ROSTER</span><span>ELIMS</span></div><div id="scoreboard-rows"></div></div>',
   '</section>',
-  '<section class="pause-screen hidden" id="pause-screen"><div class="pause-card"><div class="eyebrow"><span class="eyebrow-line"></span> TACTICAL PAUSE</div><h2>TAKE A<br /><em>BREATH.</em></h2><p>Instant Play pauses here. Multiplayer stays live while this menu is open.</p><button class="button button-primary" id="resume-button"><span class="button-icon">▶</span><span>RETURN TO MATCH</span></button><button class="pause-exit" id="exit-button">ABORT TO READY ROOM <span>↗</span></button><div class="pause-controls"><span>WASD <i>MOVE</i></span><span>LMB <i>FIRE</i></span><span>R <i>RELOAD</i></span><span>SHIFT <i>SPRINT</i></span></div></div></section>',
+  '<section class="pause-screen front-pause hidden" id="pause-screen"><div class="pause-card"><div class="eyebrow"><span class="eyebrow-line"></span> TACTICAL PAUSE</div><h2>MATCH<br /><em>PAUSED.</em></h2><p>Instant Play pauses here. Multiplayer stays live while this menu is open.</p><button class="button button-primary" id="resume-button"><span class="button-icon">▶</span><span>RETURN TO MATCH</span></button><button class="pause-exit" id="exit-button">ABORT TO READY ROOM <span>↗</span></button><div class="pause-controls"><span>WASD <i>MOVE</i></span><span>LMB <i>FIRE</i></span><span>R <i>RELOAD</i></span><span>SHIFT <i>SPRINT</i></span></div></div></section>',
   '<div class="toast" id="toast"></div>',
-  '<div class="results hidden" id="results"><div class="pause-card"><div class="eyebrow">OPERATION COMPLETE</div><h2 id="result-title">MATCH OVER</h2><p id="result-stats"></p><button class="button button-primary" id="again-button">RETURN TO READY ROOM</button></div></div>',
+  '<div class="results front-results hidden" id="results"><div class="pause-card"><div class="eyebrow">OPERATION COMPLETE</div><h2 id="result-title">MATCH OVER</h2><p id="result-stats"></p><button class="button button-primary" id="again-button">RETURN TO READY ROOM</button></div></div>',
 ].join("");
 
 const $ = <T extends HTMLElement>(selector: string) => {
@@ -207,12 +184,12 @@ class FrostlineGame {
       this.soldierLibrary.setWeaponFactory(id => kit.makeWorldWeapon(id));
       this.bots.forEach(bot => this.soldierLibrary.attach(bot.group));
       this.assetsReady = true;
-      $("#asset-progress").textContent = "ASSETS READY / M8 + PSX ARSENAL";
+      $("#asset-progress").textContent = "READY TO DEPLOY";
       this.renderWeaponOptions();this.equipWeapon();
       this.renderer.shadowMap.needsUpdate = true;
     }).catch(error => {
       console.error(error);
-      $("#asset-progress").textContent = "ASSET LOAD FAILED / RELOAD TO RETRY";
+      $("#asset-progress").textContent = "LOADING FAILED · REFRESH TO RETRY";
     });
     this.bindEvents();
     this.network.onPacket = (packet) => this.handlePacket(packet);
@@ -315,10 +292,12 @@ class FrostlineGame {
   private renderWeaponOptions() {
     const slot=this.activeSlot;
     const specs=WEAPON_LIST.filter(item=>item.slot===slot);
+    const weaponIcon = (spec: WeaponSpec) => menuIcon(spec.id === "shotgun" ? "HudWeapons_Shotgun" : spec.slot === "secondary" ? "HudWeapons_Revolver" : "HudWeapons_AssaultRifle", "HUD_Weapons");
     const selected=slot==="primary"?this.selectedPrimary:this.selectedSecondary;
-    $("#weapon-options").innerHTML=specs.map((item,index)=>`<button class="weapon-option${item.id===selected?" selected":""}" data-weapon="${item.id}" aria-pressed="${item.id===selected}"><span class="weapon-option-index">${String(index+1).padStart(2,"0")}</span><b>${item.name}</b><small>${item.family}</small><i>${item.magazine} / ${item.automatic?"AUTO":"SEMI"}</i></button>`).join("");
+    $("#weapon-options").innerHTML=specs.map((item,index)=>`<button class="weapon-option${item.id===selected?" selected":""}" data-weapon="${item.id}" aria-pressed="${item.id===selected}"><span class="weapon-option-index">${String(index+1).padStart(2,"0")}</span><img class="front-weapon-icon" src="${weaponIcon(item)}" alt="" /><b>${item.name}</b><small>${item.family}</small><i>${item.magazine} / ${item.automatic?"AUTO":"SEMI"}</i></button>`).join("");
     const active=this.currentWeapon();
-    $("#weapon-detail").innerHTML=`<small>${slot==="primary"?"PRIMARY SLOT":"SIDEARM SLOT"}</small><b>${active.name}</b><span>${active.damage}${active.pellets > 1 ? " × " + active.pellets : ""} BODY DMG · ${Math.round(active.rpm)} RPM · ${active.magazine} MAG</span>`;
+    $("#weapon-detail").innerHTML=`<small>${slot==="primary"?"PRIMARY SLOT":"SIDEARM SLOT"}</small><b>${active.name}</b><img src="${weaponIcon(active)}" alt="" /><span>${active.damage}${active.pellets > 1 ? " × " + active.pellets : ""} BODY DMG · ${Math.round(active.rpm)} RPM · ${active.magazine} MAG</span>`;
+    $("#menu-loadout-summary").textContent = `${WEAPONS[this.selectedPrimary].name} + ${WEAPONS[this.selectedSecondary].name}`;
     document.querySelectorAll<HTMLButtonElement>(".arsenal-tab").forEach(button=>button.classList.toggle("active",button.dataset.slot===slot));
   }
 
@@ -410,6 +389,7 @@ class FrostlineGame {
   }
 
   private bindEvents() {
+    setupMenu();
     window.addEventListener("contextmenu", event => event.preventDefault());
     $("#again-button").addEventListener("click", () => this.returnToLobby());
     $("#quality").addEventListener("change", () => this.applyQuality());
@@ -435,6 +415,9 @@ class FrostlineGame {
     $("#sound-toggle").addEventListener("click", (event) => {
       const button = event.currentTarget as HTMLButtonElement;
       button.classList.toggle("sound-off");
+      const muted = button.classList.contains("sound-off");
+      button.setAttribute("aria-pressed",String(muted));
+      $("#menu-audio-state").textContent = muted ? "OFF" : "ON";
       this.playTone(button.classList.contains("sound-off") ? 320 : 620, 0.07, "sine", 0.035);
     });
     document.addEventListener("visibilitychange", () => {
@@ -444,6 +427,7 @@ class FrostlineGame {
 
   private onKeyDown(event: KeyboardEvent) {
     const key = event.code.toLowerCase();
+    if ($<HTMLDialogElement>("#menu-dialog").open) return;
     if(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)return;
     if (key === "keym" && this.mode === "playing") { $(".combat-radar").classList.toggle("expanded"); return; }
     this.keys.add(key);
@@ -451,7 +435,7 @@ class FrostlineGame {
       this.pause();
       return;
     }
-    if (key === "tab") {
+    if (key === "tab" && this.mode !== "lobby") {
       event.preventDefault();
       this.tabHeld = true;
       $("#scoreboard").classList.add("visible");
@@ -460,7 +444,7 @@ class FrostlineGame {
     if (key === "keyr" && this.mode === "playing") this.reload();
     if(key==="digit1"&&this.mode==="playing")this.switchWeapon("primary");
     if(key==="digit2"&&this.mode==="playing")this.switchWeapon("secondary");
-    if (key === "enter" && this.mode === "lobby") this.startMatch(true);
+    if (key === "enter" && this.mode === "lobby" && !(event.target instanceof HTMLButtonElement) && $("#lobby").dataset.view === "play") this.startMatch(true);
     if (["space","keyw","keya","keys","keyd"].includes(key) && this.mode !== "lobby") event.preventDefault();
   }
 
@@ -616,6 +600,7 @@ class FrostlineGame {
     $("#results").classList.add("hidden");
     this.fireHeld = false;this.keys.clear();
     this.network.disconnect();
+    this.setNetworkStatus(false);
     this.remotes.forEach((remote) => this.scene.remove(remote.group));
     this.remotes.clear();
     document.exitPointerLock?.();
@@ -968,7 +953,7 @@ class FrostlineGame {
       $("#room-status").textContent="DISCONNECTED · RETURN TO LOBBY TO REJOIN";
       this.toast("RELAY DISCONNECTED / RETURN TO LOBBY TO REJOIN");
     }
-    $("#menu-server").textContent=online?"LIVE / MULTIPLAYER":"READY / LOCAL SERVER";
+    $("#menu-server").textContent=online?"MULTIPLAYER CONNECTED":"READY TO PLAY";
   }
 
   private showMidMessage(message: string) {

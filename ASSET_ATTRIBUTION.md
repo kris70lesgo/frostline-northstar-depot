@@ -25,3 +25,21 @@ in use. The PSX guns use those hands with adapted grip poses, shared firing
 feedback, and a procedural lowered reload gesture; the supplied FBXs do not
 contain reload or weapon-part animations. The smoke grenade is not equipped:
 this update adds firearms, and no smoke gameplay was implemented.
+
+## Stylized FPS UI Lite
+
+The user supplied `StylizedFPSUI_Lite` (Unreal Engine project) and
+`StylizedFPSUI_Lite_Resources` (PNG and TTF counterparts). Their READMEs identify
+this as the free Lite kit and list support at support@indigolay.com. The runtime
+subset under `public/assets/ui/stylized/` is used for menus: confirm/cancel button
+art, panels, background pattern, flat icons, and Rajdhani fonts. Both complete
+supplied folders, including documentation and previews, are retained locally
+under the ignored `source-assets/ui/` directory.
+
+The kit's README credits Rajdhani to Indian Type Foundry under SIL OFL 1.1; the
+license is included beside the shipped fonts. It describes the flat icons as
+AI-generated then retouched/reviewed, and the sample background as AI-generated
+demo artwork. `menu-art.webp` is an optimized copy of that background used only
+behind the menus. It does not depict the playable Northstar Depot map. The Lite
+kit does not include the full version's ready-made home or inventory screens;
+Frostline's menu layout and browser interactions are implemented in TypeScript.
